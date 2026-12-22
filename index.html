@@ -19,11 +19,13 @@ button{font-family:inherit;color:#fff;cursor:pointer;border:none}
 .screen{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + var(--tg-content-safe-area-inset-top,0px) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px);}
 .screen button,.screen .pe{pointer-events:auto;}
 .hidden{display:none!important;}
+.topbar .pill{padding:5px 10px 5px 7px;gap:4px;font-size:15px;white-space:nowrap} .topbar{gap:6px!important}
 .pill{background:rgba(10,14,20,.66);border:2px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 12px 5px 8px;display:flex;align-items:center;gap:6px;font-size:16px;}
 .iconbtn{width:42px;height:42px;border-radius:14px;border:2px solid rgba(255,255,255,.18);background:rgba(10,14,20,.6);font-size:19px;flex:none;}
 
 /* ---------- menu ---------- */
-.topbar{display:flex;gap:8px;align-items:center;}
+.topbar{display:flex;gap:8px;align-items:center;} .topbar .iconbtn{flex:none}
+@media (max-width:400px){.topbar .profile .xp{width:42px}} /* на узком экране место под кристаллы */
 .profile{display:flex;align-items:center;gap:8px;background:rgba(10,14,20,.66);border:2px solid rgba(255,255,255,.14);border-radius:16px;padding:4px 10px 4px 4px;}
 .ava{width:38px;height:38px;border-radius:12px;background:linear-gradient(#ffd66b,#f29b11);display:grid;place-items:center;font-size:22px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
 .plv{font-size:13px;line-height:1.1}
@@ -36,7 +38,7 @@ button{font-family:inherit;color:#fff;cursor:pointer;border:none}
 .sbtn span{font-size:26px;line-height:1}
 .dot{position:absolute;top:-5px;right:-5px;min-width:20px;height:20px;border-radius:10px;background:var(--red);font-size:11px;display:grid;place-items:center;padding:0 5px;border:2px solid #fff;animation:bob 1s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-3px)}}
-.heroPlate{position:absolute;left:0;right:0;top:31%;text-align:center;pointer-events:none}
+.heroPlate{position:absolute;left:0;right:0;top:21%;text-align:center;pointer-events:none}
 .heroPlate b{display:inline-block;font-size:22px;text-shadow:0 3px 0 rgba(0,0,0,.5)}
 .heroPlate div{font-size:13px;color:var(--yellow);text-shadow:0 2px 0 rgba(0,0,0,.6);margin-top:2px}
 .menuBottom{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:10px;}
@@ -84,6 +86,7 @@ button{font-family:inherit;color:#fff;cursor:pointer;border:none}
 .lvGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;}
 .lv{position:relative;aspect-ratio:1;border-radius:14px;background:var(--blue);font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 4px 0 #1b5bb0;}
 .lv small{font-size:9px;opacity:.9;margin-top:1px}
+#btnDev.on{outline:2px solid var(--yellow)}
 .lv.done{background:#3fae5a;box-shadow:0 4px 0 #24753a}
 .lv.cur{outline:3px solid var(--yellow);outline-offset:1px}
 .lv.lock{background:#39424d;box-shadow:0 4px 0 #262c33;color:#8a949e}
@@ -109,11 +112,17 @@ button{font-family:inherit;color:#fff;cursor:pointer;border:none}
 #sCoins{margin-left:auto}
 #progress{height:6px;background:rgba(0,0,0,.45);border-radius:3px;margin-top:8px;overflow:hidden}
 #prog{display:block;height:100%;width:0;background:var(--yellow)}
-#toast{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:30px;opacity:0;text-shadow:0 3px 0 rgba(0,0,0,.6);}
+#goal{align-self:center;margin-top:8px;background:rgba(10,14,20,.72);border:2px solid rgba(255,197,46,.55);border-radius:12px;padding:5px 14px;font-size:16px}
+#goal.warn{border-color:rgba(255,80,80,.8);color:#ffb0a8}
+#quiz{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);width:max-content;max-width:calc(100% - 20px);text-align:center;background:linear-gradient(rgba(70,64,220,.94),rgba(38,28,150,.94));border:2px solid #b8c4ff;border-radius:16px;padding:7px 18px;box-shadow:0 4px 18px rgba(40,30,160,.55)}
+#quiz b{display:block;font-size:25px;line-height:1.15;font-weight:400;text-shadow:0 2px 0 rgba(0,0,0,.45)} #quiz i{font-style:normal;font-size:30px} #quiz small{display:block;font-size:12px;opacity:.9;margin-top:1px}
+#buffs{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 120px);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#buffs span{background:rgba(10,14,20,.76);border:2px solid rgba(255,226,122,.7);border-radius:12px;padding:5px 10px;font-size:17px} #buffs span.end{border-color:#ff6a5a;color:#ffb0a8}
+#toast{position:absolute;left:0;right:0;top:47%;text-align:center;font-size:30px;opacity:0;text-shadow:0 3px 0 rgba(0,0,0,.6);}
 #toast.good{color:#8fd0ff} #toast.bad{color:#ff8a8a} #toast.gold{color:var(--yellow)} #toast.green{color:#7dffa0}
 #toast.show{animation:toast 1.1s ease-out;}
 @keyframes toast{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.15)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
-#banner{position:absolute;left:-10%;right:-10%;top:24%;padding:14px 0;text-align:center;background:linear-gradient(90deg,transparent,rgba(160,20,20,.9) 20%,rgba(160,20,20,.9) 80%,transparent);font-size:34px;letter-spacing:3px;text-shadow:0 3px 0 #000;transform:scaleY(0);}
+#banner{position:absolute;left:-10%;right:-10%;top:43%;padding:10px 12%;text-align:center;background:linear-gradient(90deg,transparent,rgba(160,20,20,.9) 20%,rgba(160,20,20,.9) 80%,transparent);font-size:34px;letter-spacing:3px;text-shadow:0 3px 0 #000;transform:scaleY(0);}
 #banner small{display:block;font-size:14px;letter-spacing:1px;opacity:.85}
 #banner.show{animation:banner 2.2s ease-out}
 @keyframes banner{0%{transform:scaleY(0)}10%{transform:scaleY(1.1)}15%{transform:scaleY(1)}85%{transform:scaleY(1);opacity:1}100%{transform:scaleY(0);opacity:0}}
@@ -150,6 +159,101 @@ button{font-family:inherit;color:#fff;cursor:pointer;border:none}
 .airbtn.ready{opacity:1;border-color:#ffc52e;box-shadow:0 0 18px rgba(255,170,40,.9);animation:pulse .9s infinite}
 .hudStats span.exp{background:rgba(255,190,60,.2);border:1px solid rgba(255,190,60,.5);color:#ffd56a}
 .stars{font-size:34px;letter-spacing:4px}
+/* ---------- магазин ---------- */
+.panel.full{height:92%;max-height:92%}
+.tabs{display:flex;gap:8px;margin-bottom:12px;position:sticky;top:0;z-index:2;background:var(--panel);padding-bottom:6px}
+.tabs button{flex:1;height:42px;border-radius:13px;background:#2a323d;font-size:15px;opacity:.75} .tabs button.on{background:linear-gradient(#5ab0ff,#2f7de0);opacity:1;box-shadow:0 4px 0 #1b5bb0}
+.sHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:16px 2px 9px;font-size:18px} .sHead small{font-size:12px;opacity:.8} .sHead:first-child,.tabs+.sHead{margin-top:4px}
+.sGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sCard{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;text-align:center;border-radius:18px;padding:10px 8px;min-height:176px;overflow:hidden;border:2px solid var(--rc);background:radial-gradient(circle at 50% 32%,color-mix(in srgb,var(--rc) 55%,transparent),transparent 68%),#1f2731;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.sCard:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.sCard img{width:min(100%,150px);height:80px;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(0,0,0,.45))} .sBig{font-size:54px;line-height:80px;height:80px}
+.sCard b{font-size:16px;display:block} .sCard small{font-size:12px;line-height:1.25;opacity:.92;display:block;margin-top:3px}
+.sCard em{position:absolute;left:0;top:0;font-style:normal;font-size:10px;padding:3px 9px;border-radius:0 0 11px 0;background:var(--rc);color:#10141a;z-index:1} .sCard em.red{background:var(--red);color:#fff;font-size:13px}
+.sBuy{width:100%;height:36px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(#ffd24a,#f2a90f);color:#3a2400;font-size:16px;box-shadow:0 3px 0 #a66d00} .sBuy.off{filter:grayscale(1);opacity:.55} .sBuy.free{background:linear-gradient(#63d85e,#2c9a2a);color:#fff;box-shadow:0 3px 0 #1b6a1a} .sBuy.got{background:#36414d;color:#b9c6d2;box-shadow:none;font-size:13px}
+.sCard.done{opacity:.6;pointer-events:none} .sCard.gift:not(.done){animation:pulse 1.6s ease-in-out infinite}
+.sCard.wide{width:100%;display:grid;grid-template-columns:46% 1fr;column-gap:10px;text-align:left;min-height:0;padding:16px 12px 12px} .sCard.wide img{width:100%;height:104px;grid-row:1/3} .sCard.wide b{font-size:20px}
+.oddT{font-size:13px;opacity:.75;margin:14px 2px 6px} .odds{display:flex;gap:5px} .odds span{flex:1;min-width:0;font-size:10px;text-align:center;border-radius:10px;padding:5px 1px;border:1px solid var(--rc);background:color-mix(in srgb,var(--rc) 20%,transparent)} .odds b{display:block;font-size:15px}
+.pity{font-size:13px;line-height:1.35;margin:12px 2px} .pity b{color:var(--yellow)} .pity i{background:linear-gradient(90deg,#ffb52e,#ff4470)}
+.gst{color:var(--yellow);font-size:14px;letter-spacing:1px;margin-top:3px} .gst s{text-decoration:none;color:rgba(255,255,255,.22)}
+.gRow{display:flex;align-items:center;gap:10px;border-radius:16px;padding:9px 10px;margin-bottom:9px;border:2px solid color-mix(in srgb,var(--rc) 55%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--rc) 34%,transparent),transparent 60%),var(--card)} .gRow.on{border-color:var(--yellow);box-shadow:0 0 0 1px var(--yellow)}
+.gRow img{width:92px;height:62px;object-fit:contain;flex:none} .gRow.no img{filter:brightness(.12) opacity(.75)} .gRow.no .uInfo{opacity:.62} .gRar{font-size:11px;color:var(--rc)} .gRow .buy{min-width:84px;font-size:13px} .gRow .uVal{font-size:12px;line-height:1.25} .gLock{font-size:22px;width:40px;text-align:center}
+.buy.grey{background:#3a4552;color:#fff;box-shadow:0 4px 0 #222a33}
+#shopMsg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26px);transform:translateX(-50%);z-index:60;max-width:92vw;width:max-content;text-align:center;background:#0d1218;border:2px solid var(--yellow);border-radius:14px;padding:10px 16px;font-size:15px;pointer-events:none;animation:smsg 1.9s ease-out both}
+@keyframes smsg{0%{opacity:0;transform:translate(-50%,20px)}10%,82%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-8px)}}
+#caseBox{z-index:55;flex-direction:column;overflow:hidden;background:radial-gradient(circle at 50% 46%,color-mix(in srgb,var(--rc) 45%,#0a0d12),#07090d 70%);transition:background .3s}
+#caseRays{position:absolute;left:50%;top:46%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;opacity:0;background:repeating-conic-gradient(color-mix(in srgb,var(--rc) 45%,transparent) 0 9deg,transparent 9deg 22deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 46%);mask:radial-gradient(circle,#000 0,transparent 46%);animation:spin 22s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#caseBox.shk2 #caseRays{opacity:.35} #caseBox.open #caseRays{opacity:.6} #caseBox.top.open #caseRays{opacity:1}
+#caseImg{width:min(74vw,330px);position:relative;filter:drop-shadow(0 0 22px var(--rc))} #caseBox.shk1 #caseImg{animation:shk .28s linear infinite} #caseBox.shk2 #caseImg{animation:shk .11s linear infinite,grow .9s ease-in both} #caseBox.open #caseImg{display:none}
+@keyframes shk{0%,100%{rotate:-2deg;translate:-3px 0}50%{rotate:2.5deg;translate:3px -3px}} @keyframes grow{to{scale:1.22;filter:drop-shadow(0 0 60px var(--rc)) brightness(1.9)}}
+#caseFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none} #caseBox.open #caseFlash{animation:cfl .55s ease-out} @keyframes cfl{0%{opacity:1}100%{opacity:0}}
+#caseCard{position:relative;width:min(90vw,360px);text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;animation:ccard .5s cubic-bezier(.2,1.6,.4,1)} @keyframes ccard{from{transform:scale(.3);opacity:0}}
+#caseCard img{width:min(84vw,330px);filter:drop-shadow(0 0 26px var(--rc));animation:cbob 2.4s ease-in-out infinite} @keyframes cbob{50%{transform:translateY(-8px)}}
+.cRar{font-size:16px;letter-spacing:1px;padding:5px 16px;border-radius:999px;background:var(--rc);color:#10141a} .cName{font-size:32px;text-shadow:0 3px 0 rgba(0,0,0,.6)} .cTxt{font-size:15px;line-height:1.35;opacity:.95} .cBig{font-size:110px;line-height:1.1;animation:cbob 2.4s ease-in-out infinite} .cNew{color:var(--yellow);font-size:17px} #caseCard .gst{font-size:26px}
+.cBtns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:12px} .cBtns .buy{padding:0 16px;height:50px;min-width:120px} #caseTap{position:absolute;bottom:12%;font-size:14px;opacity:.7}
+/* ---------- большой магазин: вкладки, событие, казино, образы ---------- */
+#panelBody{overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#465362 transparent}
+.sbtn.ev{border-color:#7fd0ff;background:linear-gradient(rgba(40,110,190,.85),rgba(20,40,90,.85))} .vrow.ev{background:rgba(90,190,255,.14);color:#bfe6ff}
+.tabs.six{gap:5px;padding-top:9px;margin-bottom:8px} .tabs.six button{position:relative;height:54px;padding:0;min-width:0;font-size:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px} .tabs.six button span{font-size:21px;line-height:1} .tabs.six .dot{top:-5px;right:-3px;min-width:18px;height:18px;font-size:10px;padding:0 4px;font-style:normal} .tabs.six button:last-child .dot{right:1px}
+.evBan{position:relative;display:block;width:100%;text-align:left;border-radius:20px;padding:12px 112px 13px 14px;min-height:136px;overflow:hidden;border:2px solid var(--c1);background:radial-gradient(circle at 88% 40%,color-mix(in srgb,var(--c1) 90%,#fff),transparent 45%),linear-gradient(115deg,color-mix(in srgb,var(--c2) 88%,#000),color-mix(in srgb,var(--c1) 65%,#0b1420));box-shadow:0 5px 0 rgba(0,0,0,.35)}
+.evBan b{display:block;font-size:19px;line-height:1.12;text-shadow:0 2px 0 rgba(0,0,0,.45);margin:2px 0 3px} .evBan p{font-size:12px;line-height:1.3;opacity:.95} .evBan small{font-size:11px;opacity:.95} .evBan .mbar{height:10px;border-radius:5px;margin:7px 0 4px;background:rgba(0,0,0,.45)} .evBan .mbar i{background:linear-gradient(90deg,#ffe27a,#ffb01f)} .evTx{position:relative;z-index:1}
+.evFit{position:absolute;right:-4px;bottom:-22px;height:176px;width:auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))} .evDeco{position:absolute;right:88px;top:-16px;font-size:76px;opacity:.16;transform:rotate(-14deg)} .evBan.big{min-height:176px;padding-right:128px} .evBan.big .evFit{height:216px;bottom:-30px}
+.evBal{display:flex;justify-content:space-between;font-size:13px;margin:10px 4px 0;opacity:.95} .evBal b{font-size:16px;color:var(--yellow)}
+.gift{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border-radius:18px;padding:9px 12px;border:2px solid #3ddc84;background:linear-gradient(90deg,rgba(61,220,132,.42),rgba(61,220,132,.08)),#1f2731} .gift>span{font-size:38px;line-height:1} .gift>div:first-of-type{flex:1} .gift b{font-size:16px;display:block} .gift small{font-size:12px;opacity:.9} .gift .sBuy{width:118px;flex:none} .gift.done{opacity:.6;pointer-events:none}
+.cards{margin-top:10px;border-radius:18px;padding:11px 12px;border:2px solid #b05cff;background:linear-gradient(120deg,rgba(120,60,220,.5),rgba(40,20,80,.35)),#1f2731} .cards b{font-size:16px;display:block} .cards small{font-size:12px;opacity:.9;line-height:1.3;display:block;margin-top:2px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px} .row3 button{height:84px;border-radius:13px;border:3px solid #ffd873;background:repeating-linear-gradient(45deg,#7a34e0 0 9px,#6a27c8 9px 18px);box-shadow:0 5px 0 #3d1580;font-size:40px;text-shadow:0 3px 0 rgba(0,0,0,.4);animation:cfloat 2.2s ease-in-out infinite} .row3 button:nth-child(2){animation-delay:.3s} .row3 button:nth-child(3){animation-delay:.6s} .row3 button:active{transform:translateY(3px)} @keyframes cfloat{50%{transform:translateY(-4px) rotate(1deg)}}
+.row3.sm div{height:40px;border-radius:10px;display:grid;place-items:center;font-size:16px;background:rgba(0,0,0,.35);opacity:.55} .row3.sm .me{background:linear-gradient(#ffd24a,#f2a90f);color:#3a2400;opacity:1;animation:flipin .5s ease-out} @keyframes flipin{from{transform:rotateY(180deg) scale(.7)}}
+.saleBtn{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;border-radius:14px;padding:6px 10px;background:rgba(0,0,0,.32);font-size:14px;text-align:left} .saleBtn img{height:44px} .saleBtn span{flex:1} .saleBtn s{opacity:.55} .saleBtn .sBuy{width:86px;flex:none}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px} .quick button{position:relative;height:64px;border-radius:16px;border:2px solid rgba(255,255,255,.16);background:linear-gradient(#33404f,#242d38);font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px} .quick span{font-size:25px;line-height:1} .quick i{position:absolute;top:-6px;right:-3px;font-style:normal;font-size:9px;background:var(--red);border:2px solid #fff;border-radius:9px;padding:1px 5px} .quick i.g{background:#2fa35a}
+.sCard .fp{height:104px;width:auto;margin:-4px 0 -8px} .sGrid.four .sCard{min-height:150px} .ti{height:56px;display:grid;place-items:center} .ti span{font-size:44px;line-height:1} .sCard .ti img{width:auto;height:54px}
+.trk{display:flex;gap:9px;overflow-x:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;padding:7px 3px 10px;margin:0 -3px;scrollbar-width:none} .trk::-webkit-scrollbar,.fitRow::-webkit-scrollbar{display:none}
+.trk button{position:relative;flex:none;width:84px;height:118px;border-radius:15px;background:#262e38;border:2px solid rgba(255,255,255,.14);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 3px 7px;font-size:13px} .trk button::after{content:'';position:absolute;left:100%;top:50%;width:11px;height:5px;background:rgba(255,255,255,.18)} .trk button:last-child::after{display:none} .trk small{font-size:10px;opacity:.85} .trk .ti{height:52px} .trk .ti img{height:40px} .trk .ti span{font-size:34px}
+.trk .ok{border-color:var(--yellow);background:linear-gradient(#6a4a12,#33270f);animation:pulse 1.3s infinite} .trk .ok small{color:var(--yellow);opacity:1;font-weight:800} .trk .got{opacity:.5} .trk .got::after,.trk .ok::after{background:var(--green)} .trk .main{width:112px;border-color:#ffb52e;background:radial-gradient(circle at 50% 35%,rgba(255,190,70,.6),transparent 70%),#262e38} .trk .main .ti{height:70px} .trk .main .ti img{height:84px;margin-top:-8px}
+.cSub{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:2px 0 10px} .cSub button{height:38px;border-radius:12px;background:#2a323d;font-size:13px;opacity:.8} .cSub .on{opacity:1;background:linear-gradient(#ff5a7a,#c41f4c);box-shadow:0 3px 0 #7c0f2e}
+.casBox{position:relative;border-radius:22px;padding:12px;text-align:center;border:3px solid #c98a1c;background:radial-gradient(circle at 50% 30%,#8a1636,#3a0a1e 75%);box-shadow:inset 0 0 0 3px #5a2a08,0 6px 0 rgba(0,0,0,.35)}
+.jpot{display:inline-flex;flex-direction:column;align-items:center;min-width:200px;padding:5px 18px 6px;border-radius:14px;background:#1a0510;border:2px solid #ffc52e;box-shadow:0 0 16px rgba(255,190,60,.45)} .jpot small{font-size:10px;letter-spacing:.5px;opacity:.9} .jpot b{font-size:27px;line-height:1.05;color:#ffe07a;text-shadow:0 0 12px rgba(255,180,40,.9)}
+.whl{position:relative;width:clamp(190px,calc(92vh - 384px),300px);margin:13px auto 6px} .whl canvas{display:block;width:100%;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))} .ptr{position:absolute;left:50%;top:-9px;width:30px;height:38px;margin-left:-15px;background:linear-gradient(#fff,#ff5a5a 40%,#c4182e);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;filter:drop-shadow(0 3px 2px rgba(0,0,0,.5))} @keyframes tickp{40%{transform:rotate(-16deg)}}
+.bigBtn{width:100%;max-width:320px;height:54px;margin-top:8px;border-radius:17px;font-size:18px;color:#3a1f00;background:linear-gradient(#ffe27a,#f29b11);box-shadow:0 5px 0 #a35f00} .bigBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #a35f00} .bigBtn.off{filter:grayscale(1);opacity:.55}
+.tks{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:13px;font-size:13px} .tks span{margin-right:auto} .tks .buy{min-width:0;padding:0 11px;height:38px;font-size:13px}
+.oddL{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;margin-bottom:10px} .oddL span{background:#262e38;border-radius:9px;padding:4px 8px} .oddL b{color:var(--yellow)}
+.bulbs{display:flex;justify-content:space-between;padding:0 6px 9px} .bulbs i{width:10px;height:10px;border-radius:50%;background:#ffe07a;box-shadow:0 0 9px #ffb52e;animation:blb 1s steps(2) infinite} .bulbs i:nth-child(2n){animation-delay:.5s} @keyframes blb{50%{background:#7a4a14;box-shadow:none}} .won .bulbs i{animation-duration:.25s}
+.reels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:9px;border-radius:16px;background:#1a0510;border:3px solid #ffc52e} .reel{height:92px;overflow:hidden;border-radius:10px;position:relative;background:linear-gradient(#b9b0a2,#fff 35%,#fff 65%,#b9b0a2)} .reel::after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 10px 12px rgba(0,0,0,.35),inset 0 -10px 12px rgba(0,0,0,.35)} .strip span{display:grid;place-items:center;height:92px;font-size:54px;line-height:1} .won .reel{animation:pulse .5s 4}
+.slotTx{min-height:24px;margin-top:10px;font-size:16px} .slotTx b{color:var(--yellow)} .stk{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:10px} .stk button{height:38px;border-radius:12px;background:rgba(0,0,0,.4);border:2px solid rgba(255,255,255,.18);font-size:13px} .stk .on{border-color:var(--yellow);color:var(--yellow)} .stk .off{opacity:.5}
+.dbl{margin-top:8px;padding:9px;border-radius:14px;background:rgba(0,0,0,.4)} .dbl small{font-size:12px} .dbl div{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:7px} .dbl button{height:40px;border-radius:11px;font-size:12px;background:#c4182e} .dbl button:nth-child(2){background:#1b1e26;border:1px solid #58606c} .dbl button.ok{background:#2c9a2a} .dbl .off{opacity:.5}
+.payT{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-size:14px} .payT span{display:flex;justify-content:space-between;align-items:center;background:#262e38;border-radius:10px;padding:5px 10px} .payT i{font-style:normal;letter-spacing:1px} .payT b{color:var(--yellow)}
+.scrB{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:clamp(180px,calc(92vh - 336px),280px);margin:0 auto;padding:8px;border-radius:16px;background:#fff3d0;border:3px solid #ffc52e} .scrB div{aspect-ratio:1;display:grid;place-items:center;font-size:44px;line-height:1;border-radius:11px;background:#ffe2a0} .scrB .win{background:#8df07a;animation:pulse .6s 5} .scrB canvas{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);border-radius:12px;touch-action:none;cursor:pointer}
+.caseB{border-radius:20px;padding:12px;margin-bottom:12px;border:2px solid var(--rc);background:radial-gradient(circle at 22% 24%,color-mix(in srgb,var(--rc) 55%,transparent),transparent 62%),#1f2731;display:grid;grid-template-columns:38% 1fr;gap:10px;align-items:center;box-shadow:0 5px 0 rgba(0,0,0,.35)} .caseB>img{width:100%;filter:drop-shadow(0 7px 7px rgba(0,0,0,.5))} .caseI b{font-size:19px;display:block} .caseI small{font-size:12px;line-height:1.35;display:block;margin-top:4px;opacity:.95} .caseI u{color:var(--yellow);text-decoration:none;font-weight:800} .mbar.pk i{background:linear-gradient(90deg,#ffb52e,#ff4470)}
+.two{grid-column:1/3;display:flex;gap:9px} .two button{position:relative;flex:1;border-radius:14px;padding:8px;background:rgba(0,0,0,.34);font-size:14px;display:grid;gap:7px} .two em{position:absolute;top:-8px;right:8px;font-style:normal;font-size:10px;background:#b05cff;border-radius:8px;padding:2px 8px} .caseB .odds{grid-column:1/3}
+.panel.fitp{max-height:54%;padding-top:12px} .fitp .panelHead b{display:none} .fitp .panelSub{position:absolute;left:14px;top:22px;margin:0} .fitp #panelBody{margin-top:4px} .fitm #menu .side,.fitm #menu .heroPlate,.fitm #menu .menuBottom{visibility:hidden} .fitm #menu .side *,.fitm #menu .menuBottom *{visibility:hidden}
+.fitRow{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;padding:6px 3px 8px;margin:0 -3px;scrollbar-width:none} .fitRow button{position:relative;flex:none;width:80px;height:108px;border-radius:15px;overflow:hidden;border:2px solid color-mix(in srgb,var(--rc) 60%,transparent);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--rc) 60%,transparent),transparent 72%),#1f2731} .fitRow .on{border-color:#fff;box-shadow:0 0 0 2px var(--yellow)} .fitRow img{position:absolute;left:50%;top:1px;height:116px;transform:translateX(-50%)} .fitRow .no img{filter:brightness(.72)} .fitRow b{position:absolute;left:0;right:0;bottom:0;font-size:10px;font-weight:400;padding:10px 2px 5px;background:linear-gradient(transparent,rgba(8,12,18,.92) 45%)} .fitRow i{position:absolute;top:4px;right:5px;font-style:normal;font-size:12px;background:#2c9a2a;border-radius:8px;padding:1px 5px} .fitRow .lk{background:rgba(0,0,0,.55)}
+.fitInf{display:flex;align-items:center;gap:10px;border-radius:15px;padding:9px 11px;border:2px solid color-mix(in srgb,var(--rc) 60%,transparent);background:linear-gradient(90deg,color-mix(in srgb,var(--rc) 34%,transparent),transparent 70%),var(--card)} .fitInf>div{flex:1;min-width:0} .fitInf b{font-size:17px;display:block} .fitInf small{font-size:12px;line-height:1.3;opacity:.92;display:block} .fitInf .buy{padding:0 12px;font-size:14px;min-width:92px}
+.collB{border-radius:18px;padding:11px 12px;margin-bottom:10px;background:linear-gradient(120deg,#26456e,#1f2731);border:2px solid #3d9bff} .collB>b{font-size:16px} .coll{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px} .coll button{height:50px;border-radius:12px;background:rgba(0,0,0,.35);font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px} .coll small{font-size:11px;opacity:.85} .coll .ok{background:linear-gradient(#ffd24a,#f2a90f);color:#3a2400;animation:pulse 1.2s infinite} .coll .got{opacity:.6}
+.gBt{display:flex;flex-direction:column;gap:9px;flex:none} .gRow .gBt .buy{min-width:88px;height:38px;padding:0 8px;font-size:12px}
+.ten{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;width:100%} .ten div{border-radius:12px;padding:5px 2px 6px;border:2px solid var(--rc);background:radial-gradient(circle at 50% 35%,color-mix(in srgb,var(--rc) 60%,transparent),transparent 75%),#171d25;animation:ccard .45s cubic-bezier(.2,1.6,.4,1) both} #caseCard .ten img{width:100%;height:44px;object-fit:contain;filter:none;animation:none} .ten b{font-size:10px;font-weight:400;display:block} .ten small{font-size:10px;color:var(--yellow)}
+#caseCard img.fp{width:auto;height:min(46vh,340px)} .cft{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:cft 2s linear both;z-index:3} @keyframes cft{to{transform:translate(var(--x),105vh) rotate(var(--r))}}
+/* ---------- Полинка и Рус: выбор, сердечко, экран «Любовь» ---------- */
+.heart{display:block} .team{display:flex;gap:6px;width:min(94vw,440px);padding:4px;border-radius:17px;background:rgba(16,21,28,.82);border:2px solid rgba(255,255,255,.12)} .team button{flex:1;height:40px;border-radius:12px;background:transparent;font-size:14px;display:flex;align-items:center;justify-content:center;gap:5px;opacity:.75} .team button span{font-size:18px;line-height:1} .team .on{opacity:1;background:linear-gradient(#ff8fc0,#e0407f);box-shadow:0 3px 0 #8f1f4e}
+.sbtn.love{border-color:#ff8fc0;background:linear-gradient(rgba(150,40,95,.88),rgba(70,16,46,.88))} .vrow.lov{background:rgba(255,90,150,.16);color:#ffc4dc} #hbLv{position:absolute;right:100%;top:50%;transform:translate(-5px,-50%)}
+.lvTop{display:flex;align-items:center;gap:14px;border-radius:20px;padding:12px;border:2px solid #ff6aa8;background:radial-gradient(circle at 18% 45%,rgba(255,90,150,.5),transparent 60%),linear-gradient(120deg,#5a1c3e,#221a2c)} .lvTop .heart{flex:none;animation:beat 1.3s ease-in-out infinite} .lvTop>div{flex:1;min-width:0} .lvTop b{font-weight:400} .lvTop>div>b{font-size:19px;display:block} .lvTop small{font-size:12px;opacity:.9} .lvTop p{font-size:13px;line-height:1.4;margin-top:5px} .lvTop p b{color:#ffd56a;font-weight:800} .mbar.lvb{height:11px;border-radius:6px;background:rgba(0,0,0,.45)} .mbar.lvb i{background:linear-gradient(90deg,#ff8fc0,#ff2f6e)} @keyframes beat{0%,40%,100%{transform:scale(1)}12%{transform:scale(1.08)}22%{transform:scale(1)}30%{transform:scale(1.06)}}
+.lvGo{display:block;max-width:none;color:#fff;background:linear-gradient(#ff8fc0,#e0407f);box-shadow:0 5px 0 #8f1f4e;margin-top:11px} .lvPk>div{display:flex;align-items:center;gap:10px;border-radius:14px;padding:8px 11px;margin-bottom:7px;background:var(--card);opacity:.62} .lvPk .on{opacity:1;background:linear-gradient(90deg,rgba(255,90,150,.34),transparent 70%),var(--card)} .lvPk span{font-size:25px;width:32px;text-align:center} .lvPk>div>div{flex:1;min-width:0} .lvPk b{font-size:15px;font-weight:400;display:block} .lvPk small{font-size:12px;line-height:1.3;opacity:.92;display:block} .lvPk em{font-style:normal;font-size:14px;color:#ff9fc8;white-space:nowrap} .lvG .sCard{min-height:142px}
+.team .lock{opacity:.62;gap:7px} .team .lock div{text-align:left;line-height:1.05;font-size:13px} .team .lock small{display:block;font-size:10px;opacity:.9;margin-top:2px} .sbtn.love.lock{opacity:.7;filter:saturate(.35)} .feat .opn{background:rgba(255,90,150,.24);border-color:#ff8fc0;color:#ffd0e4}
+#meet{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 16px);transform:translateX(-50%);width:min(94vw,440px);z-index:25;text-align:center;padding:18px 18px 12px;border-radius:24px;border:2px solid #ff8fc0;background:linear-gradient(120deg,rgba(90,28,62,.96),rgba(27,33,41,.97));box-shadow:0 12px 44px rgba(0,0,0,.6);animation:meetin .45s cubic-bezier(.2,1.5,.4,1)} @keyframes meetin{from{transform:translate(-50%,60px);opacity:0}}
+#meetT{display:block;font-size:30px;font-weight:400;color:#ffd56a;text-shadow:0 3px 0 rgba(0,0,0,.45)} #meetX{font-size:15px;line-height:1.42;margin-top:8px} #meetX b{color:#ffd56a} #meetNo{background:none;font-size:14px;opacity:.75;height:42px;padding:0 24px;margin-top:4px} .meetm #menu{visibility:hidden} .meetm #menu *{visibility:hidden}
+.lvFl{position:fixed;bottom:18%;z-index:58;pointer-events:none;opacity:0;animation:lvfl 1.5s ease-out both} @keyframes lvfl{0%{opacity:0;transform:translateY(30px) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translateY(-46vh) scale(1.15) rotate(12deg)}}
+@media (max-height:740px){.team button{height:34px;font-size:13px} .menuBottom{gap:7px}}
+/* итоги боя на невысоких экранах: всё помещается целиком */
+@media (max-height:740px){#result .card{padding:12px 18px 14px;gap:8px} #result .vicIcon{width:52px;height:52px;font-size:30px} #rTitle{font-size:36px;line-height:1.05} #rCoins{font-size:26px} #rText,#rTip{font-size:13px;line-height:1.3} #result .secbtn{height:44px}}
+/* невысокие экраны: верх компактнее, чтобы ничего не закрывало дорогу и ворота */
+@media (max-height:740px){
+#hud{padding-top:calc(env(safe-area-inset-top) + var(--tg-content-safe-area-inset-top,0px) + 6px)}
+#hud .hudTop .iconbtn{width:32px;height:32px;border-radius:10px;font-size:15px} #hud .hpWrap{height:20px} #hud .pill{padding:2px 9px}
+#bossBar{margin-top:4px;padding:2px 8px} #bossBar .bar{height:11px} #bossBar .bn,#bHpTxt{font-size:12px}
+.hudStats{margin-top:4px;gap:4px} .hudStats span{font-size:11px;padding:2px 6px;border-radius:8px}
+#progress{margin-top:4px;height:5px} #goal{margin-top:4px;font-size:13px;padding:2px 11px;border-width:1px}
+#quiz{padding:4px 14px} #quiz b{font-size:21px} #quiz i{font-size:25px} #quiz small{font-size:11px}
+#buffs{bottom:calc(env(safe-area-inset-bottom) + 90px)} #buffs span{font-size:14px;padding:3px 8px} .airbtn{width:66px;height:66px}
+}
 #rText,#rTip{font-size:14px;opacity:.88;line-height:1.4}
 #rCoins{font-size:30px;color:var(--yellow)}
 .secbtn{width:min(78vw,320px);height:50px;border-radius:16px;border:2px solid rgba(255,255,255,.2);background:#2a323d;font-size:17px;}
@@ -165,26 +269,33 @@ button{font-family:inherit;color:#fff;cursor:pointer;border:none}
 <body>
 <canvas id="c"></canvas>
 <div id="dmg"></div>
-<div id="heroBar" class="hidden"><i id="hbFill"></i><span id="hbSq">👥 0</span></div>
+<div id="heroBar" class="hidden"><i id="hbFill"></i><span id="hbSq">👥 0</span><span id="hbLv"></span></div>
 <div id="floats"></div>
 
 <!-- ГЛАВНОЕ МЕНЮ -->
 <div id="menu" class="screen hidden">
   <div class="topbar">
-    <div class="profile"><div class="ava" id="mAva">🏹</div><div><div class="plv">Ур. <b id="mPlv">1</b></div><div class="xp"><i id="mXp"></i></div></div></div>
+    <div class="profile"><div class="ava" id="mAva">🎀</div><div><div class="plv">Ур. <b id="mPlv">1</b></div><div class="xp"><i id="mXp"></i></div></div></div>
     <div class="pill">🪙 <b id="mCoins">0</b></div>
+    <div class="pill">💎 <b id="mGems">0</b></div>
     <div class="grow"></div>
     <button class="iconbtn" id="btnSound">🔊</button>
   </div>
   <div class="side l">
     <button class="sbtn" data-panel="daily"><span>🎁</span>Награда<i class="dot hidden" id="dDaily">!</i></button>
     <button class="sbtn" data-panel="miss"><span>📋</span>Задания<i class="dot hidden" id="dMiss">!</i></button>
+    <button class="sbtn ev" data-panel="event"><span id="evIco">🎪</span>Событие<i class="dot hidden" id="dEv">!</i></button>
   </div>
+  <!-- событие и колесо: быстрый вход в магазин -->
   <div class="side r">
     <div class="pill" style="flex-direction:column;gap:0;padding:6px 10px;border-radius:14px;font-size:11px">💪 СИЛА<b id="mPower" style="font-size:18px">0</b></div>
+    <button class="sbtn" data-panel="casino"><span>🎡</span>Колесо<i class="dot hidden" id="dCas">!</i></button>
+    <button class="sbtn love" data-panel="love"><span id="lvIco">💗</span>Любовь<i class="dot hidden" id="dLove">!</i></button>
+    <button class="sbtn hidden" id="btnDev"><span>🛠️</span>Все уровни</button>
   </div>
-  <div class="heroPlate"><b id="mHeroName">Искра</b><div id="mHeroBonus"></div></div>
+  <div class="heroPlate"><b id="mHeroName">Полинка</b><div id="mHeroBonus"></div></div>
   <div class="menuBottom">
+    <div class="team" id="mTeam"></div>
     <div class="chapter">
       <div class="ci" id="mChIcon">🏙️</div>
       <div class="ct"><b id="mChapter">Глава 1 · Город</b><small id="mLevel">Уровень 1</small><div class="feat" id="mFeat"></div>
@@ -194,7 +305,7 @@ button{font-family:inherit;color:#fff;cursor:pointer;border:none}
     <button id="btnPlay" class="playbtn">⚔️ В БОЙ</button>
     <nav class="nav">
       <button data-panel="upg"><span>⬆️</span>Прокачка<i class="dot hidden" id="dUpg">!</i></button>
-      <button data-panel="heroes"><span>🦸</span>Герои</button>
+      <button data-panel="shop" id="btnShop"><span>🛒</span>Магазин<i class="dot hidden" id="dShop">!</i></button>
       <button data-panel="lvls"><span>🗺️</span>Уровни</button>
     </nav>
   </div>
@@ -206,6 +317,13 @@ button{font-family:inherit;color:#fff;cursor:pointer;border:none}
   <div id="panelBody"></div>
 </div>
 
+<!-- ВСТРЕЧА: пришёл Рус, потом «теперь вместе» -->
+<div id="meet" class="hidden"><b id="meetT"></b><p id="meetX" class="sys"></p><button class="bigBtn lvGo" id="meetGo"></button><button id="meetNo" class="sys">Позже</button></div>
+
+<!-- ОТКРЫТИЕ КЕЙСА -->
+<div id="caseBox" class="overlay hidden"><div id="caseRays"></div><img id="caseImg" alt=""><div id="caseCard" class="hidden"></div><div id="caseTap" class="sys">нажми, чтобы открыть сразу</div><div id="caseFlash"></div></div>
+<div id="shopMsg" class="hidden"></div>
+
 <!-- ИГРОВОЙ ИНТЕРФЕЙС -->
 <div id="hud" class="screen hidden">
   <div class="hudTop">
@@ -214,8 +332,11 @@ button{font-family:inherit;color:#fff;cursor:pointer;border:none}
     <button class="iconbtn" id="btnPause">⏸</button>
   </div>
   <div id="bossBar" class="hidden"><span class="bn">💀 <span id="bName">БОСС</span></span><div class="bar"><i id="bHp"></i></div><b id="bHpTxt"></b></div>
-  <div class="hudStats"><span id="hExp" class="exp">EXP 0</span><span id="sFire">⚡</span><span id="sDmg">💥</span><span id="sGun">🔫</span><span id="sSquad">👥 1</span><span id="sCoins">🪙 0</span></div>
+  <div class="hudStats"><span id="hExp" class="exp">EXP 0</span><span id="sFire">⚡</span><span id="sDmg">💥</span><span id="sGun">🔫</span><span id="sSquad">👥 1</span><span id="sCombo" style="color:#ffb340;display:none"></span><span id="sCoins">🪙 0</span></div>
   <div id="progress"><i id="prog"></i></div>
+  <div id="goal" class="hidden"></div>
+  <div id="quiz" class="hidden"></div>
+  <div id="buffs"></div>
   <div id="toast"></div>
   <div id="banner"></div>
   <div id="hint">👆 Води пальцем влево-вправо</div>
@@ -237,6 +358,8 @@ button{font-family:inherit;color:#fff;cursor:pointer;border:none}
     <div class="stars" id="rStars"></div>
     <div class="vrow sys" id="rExp"></div>
     <div class="vrow sys" id="rKills"></div>
+    <div class="vrow sys ev" id="rEv"></div>
+    <div class="vrow sys lov hidden" id="rLove"></div>
     <div id="rCoins"></div>
     <div id="rTip" class="sys"></div>
     <button class="playbtn green" id="rMain" style="height:62px;font-size:24px"></button>
@@ -259,9 +382,11 @@ button{font-family:inherit;color:#fff;cursor:pointer;border:none}
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+  "./world.js": "./world.js?v=12", "./levels.js": "./levels.js?v=12", "./gates.js": "./gates.js?v=12", "./shop.js": "./shop.js?v=12", "./skins.js": "./skins.js?v=12", "./shopui.js": "./shopui.js?v=12", "./love.js": "./love.js?v=12"
 } }
 </script>
-<script type="module" src="game.js"></script>
+<!-- при каждой выкладке меняй v=… здесь и в списке выше: тогда телефоны не покажут старую версию из памяти -->
+<script type="module" src="game.js?v=12"></script>
 </body>
 </html>
