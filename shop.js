@@ -107,16 +107,26 @@ export const SLOT_TWO = 2;                       // ровно две вишни
 export const slotX = (a) => (a[0] === a[1] && a[1] === a[2] ? SLOT_PAY[a[0]] : a.filter((v) => v === 0).length === 2 ? SLOT_TWO : 0);
 export function rollSlot(r = Math.random) { const one = () => { let k = r() * 100; for (let i = 0; i < 6; i++) if ((k -= SLOT[i][1]) < 0) return i; return 0; }; const a = [one(), one(), one()]; return { a, x: slotX(a) }; }
 export const slotStakes = (mul) => [50, 200, 1000].map((v) => nice(v * mul));
-// «Зомби-куш»: 5 барабанов по 3 картинки, 10 линий слева направо. 🎀 заменяет любую картинку, 3 луны запускают бесплатные вращения
-export const ZS = [['🧠', 24], ['🦴', 21], ['🔫', 17], ['💣', 13], ['🧟', 9], ['👑', 6], ['🎀', 5], ['🌕', 5]], ZW = 6, ZM = 7; // символ и его шанс, %
-export const ZS_PAY = [[3, 7, 20], [4, 10, 30], [5, 15, 50], [8, 30, 100], [15, 60, 250], [30, 150, 1000]]; // за 3, 4 и 5 подряд, в десятых долях ставки
-export const ZS_LINES = [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 0, 0, 1], [1, 2, 2, 2, 1], [1, 0, 1, 2, 1]]; // строка на каждом барабане
+// «Зомби-куш»: 5 барабанов по 4 картинки, картинки падают пачками. Играют ВСЕ одинаковые: от 7 на соседних барабанах слева или от 9 где угодно.
+// 🎀 заменяет любую картинку, 3 луны запускают бесплатные вращения (на барабане не больше одной луны)
+export const ZS = [['🧠', 18], ['🦴', 17], ['🔫', 16], ['💣', 14], ['🧟', 12], ['👑', 8], ['🎀', 3], ['🌕', 0]], ZW = 6, ZM = 7, ZR = 4; // символ и его вес; строк на барабане
+export const ZS_STICK = 0.5, ZS_MOON = 0.16; // шанс, что картинка повторит ту, что над ней; шанс луны на барабане
+export const ZS_TIER = [7, 9, 11, 13], ZS_PAY = [[5, 12, 25, 60], [5, 12, 30, 80], [6, 13, 35, 100], [8, 16, 50, 150], [12, 25, 80, 350], [25, 60, 250, 2000]]; // за 7–8, 9–10, 11–12 и 13+ картинок, в десятых долях ставки
 export const ZS_FREE = 8, ZS_MORE = 3, ZS_CAP = 20, ZS_MUL = 2; // вращений в бонусе, добавка за новые 3 луны, предел, множитель бонуса
-export function zsLine(c) { let s = -1, n = 0; for (const v of c) { if (v === ZM) break; if (v !== ZW) { if (s < 0) s = v; if (v !== s) break; } n++; } return n >= 3 ? { n, p: ZS_PAY[s < 0 ? 5 : s][n - 3] } : null; }
-export function zsSpin(r = Math.random) { // g[барабан * 3 + строка]
-  const g = Array.from({ length: 15 }, () => { let k = r() * 100; for (let i = 0; i < 8; i++) if ((k -= ZS[i][1]) < 0) return i; return 0; }), hits = []; let p = 0;
-  ZS_LINES.forEach((l, i) => { const h = zsLine(l.map((row, c) => g[c * 3 + row])); if (h) { hits.push({ l: i, n: h.n }); p += h.p; } });
-  return { g, hits, x: p / 10, moon: g.filter((v) => v === ZM).length >= 3 };
+export function zsHits(g) { // какие картинки сыграли и где они стоят
+  const hits = [];
+  for (let s = 0; s < ZW; s++) {
+    const all = []; let chain = 0, reels = 0, open = true, real = 0;
+    for (let c = 0; c < 5; c++) { let q = 0; for (let r = 0; r < ZR; r++) { const v = g[c * ZR + r]; if (v === s || v === ZW) { all.push(c * ZR + r); q++; if (v === s) real++; } } if (open && q) { reels++; chain += q; } else open = false; }
+    if (real < 2) continue; const cells = all.length >= ZS_TIER[1] ? all : reels >= 3 && chain >= ZS_TIER[0] ? all.slice(0, chain) : null; if (!cells) continue;
+    let k = 3; while (cells.length < ZS_TIER[k]) k--; hits.push({ s, n: cells.length, cells, p: ZS_PAY[s][k] });
+  }
+  return hits;
+}
+export function zsSpin(r = Math.random) { // g[барабан * 4 + строка]
+  const one = () => { let k = r() * 88; for (let i = 0; i < ZM; i++) if ((k -= ZS[i][1]) < 0) return i; return 0; }, g = [];
+  for (let c = 0; c < 5; c++) { for (let i = 0; i < ZR; i++) { const up = i ? g[c * ZR + i - 1] : ZW; g.push(up !== ZW && r() < ZS_STICK ? up : one()); } if (r() < ZS_MOON) g[c * ZR + Math.floor(r() * ZR)] = ZM; }
+  const hits = zsHits(g); return { g, hits, x: hits.reduce((a, h) => a + h.p, 0) / 10, moon: g.filter((v) => v === ZM).length >= 3 };
 }
 export function rollZs(r = Math.random) { // весь розыгрыш сразу, вместе с бонусом: на экране его потом только показываем
   const spins = [zsSpin(r)]; let x = spins[0].x, all = spins[0].moon ? ZS_FREE : 0;

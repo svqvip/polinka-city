@@ -4,7 +4,7 @@
 //  крутится анимация: закрыть игру посреди вращения не страшно.
 // =====================================================================
 import * as THREE from 'three';
-import { GUNS, RAR, MAX_STAR, CASES, ODD_N, NEON_PRICE, NEON10_PRICE, ROYAL_PRICE, casePrice, rollParty, REPEAT_FIT, CRAFT, CASE_SH, COLLECT, TICKET_PRICE, PACK5, JP0, JP_PITY, WHEEL, SLOT, SLOT_PAY, SLOT_TWO, ZS, ZM, ZS_PAY, ZS_LINES, ZS_FREE, ZS_MORE, ZS_MUL, rollZs, SCRATCH, SCRATCH_MAX, EV_TASKS, EV_TASK_R, EV_SHOP, NY_OLD, gunById, gunDmg, rollCase, rollNeon10, rollSale, salePrice, rollWheel, rollSlot, slotStakes, scratchPrice, rollScratch, eventOf, trackOf, battleTokens, levelGems, streetPrice, nice, dayOffers, weekOffer, weekOf, weekLeft, pic } from './shop.js';
+import { GUNS, RAR, MAX_STAR, CASES, ODD_N, NEON_PRICE, NEON10_PRICE, ROYAL_PRICE, casePrice, rollParty, REPEAT_FIT, CRAFT, CASE_SH, COLLECT, TICKET_PRICE, PACK5, JP0, JP_PITY, WHEEL, SLOT, SLOT_PAY, SLOT_TWO, ZS, ZM, ZR, ZS_PAY, ZS_FREE, ZS_MORE, ZS_MUL, rollZs, SCRATCH, SCRATCH_MAX, EV_TASKS, EV_TASK_R, EV_SHOP, NY_OLD, gunById, gunDmg, rollCase, rollNeon10, rollSale, salePrice, rollWheel, rollSlot, slotStakes, scratchPrice, rollScratch, eventOf, trackOf, battleTokens, levelGems, streetPrice, nice, dayOffers, weekOffer, weekOf, weekLeft, pic } from './shop.js';
 import { FITS, fitById, applyFit } from './skins.js';
 
 export const SHOP_TABS = ['shop', 'event', 'casino', 'cases', 'fits', 'guns'];
@@ -210,68 +210,88 @@ export function initShop(A) {
 
   // ---------------------------------------------------------------- Казино
   let sub = 'wheel', busy = false, wAng = 0, stake = 0, slotLast = [5, 5, 5], slotTxt = '', dbl = null, scr = null, onLeave = null;
-  let zG = [0, 4, 1, 2, 5, 3, 7, 6, 0, 3, 5, 1, 1, 4, 2], zHit = [], zTxt = '', odd = false, hintN = 0;
+  let zG = [0, 0, 4, 1, 4, 4, 5, 3, 7, 6, 4, 4, 5, 4, 4, 1, 1, 2, 2, 5], zHit = [], zTxt = '', odd = false, hintN = 0;
   // ---- надписи под автоматами: только правда, из правил и из сохранения игрока
   function hints() {
     const c = cas();
     if (sub === 'wheel') return ['Каждый день одно вращение бесплатно', 'Поймай 🏆 и забери весь банк', 'Каждое вращение добавляет в банк 1 💎'];
     if (sub === 'slot') return ['Две 🍒 в любых местах удваивают ставку', `Три семёрки дают ×${SLOT_PAY[5]}`, 'После выигрыша можно рискнуть и удвоить', c.b1 ? `🏆 Твой рекорд здесь: ×${c.b1}` : 'Поставь свой первый рекорд'];
-    if (sub === 'zs') return [`Три 🌕 где угодно: ${ZS_FREE} бесплатных вращений`, '🎀 Полинки заменяет любую картинку, кроме 🌕', `В бонусе все выигрыши ×${ZS_MUL}`, c.b2 ? `🏆 Твой рекорд здесь: ×${c.b2}` : 'Поставь свой первый рекорд'];
+    if (sub === 'zs') return ['Играют все одинаковые картинки сразу', 'Чем больше одинаковых на экране, тем крупнее выигрыш', `Три 🌕 где угодно: ${ZS_FREE} бесплатных вращений`, '🎀 Полинки заменяет любую картинку, кроме 🌕', `В бонусе все выигрыши ×${ZS_MUL}`, c.b2 ? `🏆 Твой рекорд здесь: ×${c.b2}` : 'Поставь свой первый рекорд'];
     const n = Math.max(0, SCRATCH_MAX - c.s); return ['Каждый день одна карта бесплатно', 'Три 👑 дают 25 кристаллов', `Сегодня осталось карт за монеты: ${n}`];
   }
   const hintBox = () => { const a = hints(); return `<div class="casHint" id="casHint">${a[hintN % a.length]}</div>`; };
   setInterval(() => { const e = $('casHint'); if (!e || !e.offsetParent) return; const a = hints(); hintN++; e.textContent = a[hintN % a.length]; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }, 4200);
   function oddsBox() { // проценты не лезут в глаза, но открываются одним нажатием
     const b = `<button class="oddBtn sys" data-odds="1">${odd ? 'Скрыть шансы' : 'ⓘ Шансы'}</button>`; if (!odd) return b;
-    const list = sub === 'wheel' ? wheelOdds() : sub === 'slot' ? SLOT.map((q) => `<span>${q[0]} ${q[1]}%</span>`).join('') : sub === 'zs' ? ZS.map((q) => `<span>${q[0]} ${q[1]}%</span>`).join('') : SCRATCH.map((q, i) => `<span>${i ? q.i + ' ' + scrName(i) : 'пусто'}: <b>${q.p}%</b></span>`).join('');
+    const list = sub === 'wheel' ? wheelOdds() : sub === 'slot' ? SLOT.map((q) => `<span>${q[0]} ${q[1]}%</span>`).join('') : sub === 'zs' ? ZS.map((q, i) => `<span>${q[0]} ${ZSHARE[i]}%</span>`).join('') : SCRATCH.map((q, i) => `<span>${i ? q.i + ' ' + scrName(i) : 'пусто'}: <b>${q.p}%</b></span>`).join('');
     return b + `<div class="oddL sys">${list}</div>`;
   }
   const zMul = (v) => '×' + String(v / 10).replace('.', ',');
-  const zCell = (v, on) => `<span class="${on ? 'hit' : ''}">${ZS[v][0]}</span>`;
-  const zOn = (hits) => { const m = new Set(); for (const h of hits) for (let c = 0; c < h.n; c++) m.add(c * 3 + ZS_LINES[h.l][c]); return m; };
-  const zSvg = (hits) => hits.map((h, i) => `<polyline points="${ZS_LINES[h.l].slice(0, h.n).map((r, c) => (c * 20 + 10) + ',' + (r * 20 + 10)).join(' ')}" style="stroke:${['#ffe14a', '#5ad1ff', '#ff6ad0', '#8dff6a', '#ff9a3a'][i % 5]}"/>`).join('');
+  const ZSHARE = [19.9, 18.8, 17.7, 15.5, 13.2, 8.8, 2.1, 4]; // доля картинок на экране, %, замер
+  const zCell = (v, on) => `<span class="z${v}${on ? ' hit' : ''}"><i>${ZS[v][0]}</i></span>`;
+  const zOn = (hits) => { const m = new Set(); for (const h of hits) for (const c of h.cells) m.add(c); return m; };
+  const zList = (hits) => hits.map((h) => ZS[h.s][0] + '×' + h.n).join(' '), ROWS = Array.from({ length: ZR }, (_, i) => i);
+  // линии выигрыша: простые, по одной клетке на барабан; их столько, чтобы через каждую сыгравшую картинку прошла хотя бы одна
+  const zSvg = (hits) => { let o = '', w = 0; for (const h of hits) {
+    const by = [0, 1, 2, 3, 4].map((c) => h.cells.filter((v) => Math.floor(v / ZR) === c)).filter((q) => q.length), n = Math.max(...by.map((q) => q.length));
+    for (let k = 0; k < n; k++) o += `<polyline points="${by.map((q) => { const v = q[n < 2 ? 0 : Math.round((k * (q.length - 1)) / (n - 1))]; return (Math.floor(v / ZR) * 20 + 10) + ',' + ((v % ZR) * 20 + 10 + (k - (n - 1) / 2) * 2).toFixed(1); }).join(' ')}" style="stroke:${['#ffe14a', '#5ad1ff', '#ff6ad0', '#8dff6a', '#ff9a3a'][w++ % 5]}"/>`; // сдвиг, чтобы линии в одной клетке шли рядом, а не сливались
+  } return o; };
   function zsHTML() {
     const st = slotStakes(mul()), s = S(), on = zOn(zHit);
-    return `<div class="casBox slot zs"><div class="jpot"><small class="sys">ПЯТЬ 👑 НА ЛИНИИ</small><b>🪙 ${fmt((ZS_PAY[5][2] / 10) * st[stake])}</b></div><div class="bulbs">${'<i></i>'.repeat(9)}</div>
-      <div class="zreels" id="zR">${[0, 1, 2, 3, 4].map((c) => `<div class="zr"><div class="zst">${[0, 1, 2].map((r) => zCell(zG[c * 3 + r], on.has(c * 3 + r))).join('')}</div></div>`).join('')}<svg id="zSvg" viewBox="0 0 100 60" preserveAspectRatio="none">${zSvg(zHit)}</svg></div><div class="slotTx" id="slotTx">${zTxt || 'Собери три подряд слева направо'}</div>
+    return `<div class="casBox slot zs"><div class="jpot"><small class="sys">13 И БОЛЬШЕ 👑</small><b>🪙 ${fmt((ZS_PAY[5][3] / 10) * st[stake])}</b></div><div class="bulbs">${'<i></i>'.repeat(9)}</div><div class="zpar" id="zPar"></div>
+      <div class="zreels ${on.size ? 'show' : ''}" id="zR">${[0, 1, 2, 3, 4].map((c) => `<div class="zr"><div class="zst">${ROWS.map((r) => zCell(zG[c * ZR + r], on.has(c * ZR + r))).join('')}</div></div>`).join('')}<svg class="zln" id="zSvg" viewBox="0 0 100 80" preserveAspectRatio="none">${zSvg(zHit)}</svg><div class="zfx" id="zFx"></div></div><div class="slotTx" id="slotTx">${zTxt || 'Собери побольше одинаковых'}</div>
       <div class="stk">${st.map((v, i) => `<button class="${i === stake ? 'on' : ''}" data-stake="${i}">🪙 ${fmt(v)}</button>`).join('')}</div><button class="bigBtn ${s.coins >= st[stake] ? '' : 'off'}" id="zBtn" data-zs="1">КРУТИТЬ · 🪙 ${fmt(st[stake])}</button></div>${hintBox()}
-      <div class="oddT">Что сколько даёт: 3, 4 и 5 подряд</div><div class="payZ sys">${ZS_PAY.map((p, i) => [p, i]).reverse().map(([p, i]) => `<div><i>${ZS[i][0]}</i>${p.map((v) => `<b>${zMul(v)}</b>`).join('')}</div>`).join('')}</div><div class="payX sys"><div><i>🎀</i>заменяет любую картинку, кроме 🌕</div><div><i>🌕🌕🌕</i>${ZS_FREE} вращений бесплатно, всё ×${ZS_MUL}</div></div>${oddsBox()}`;
+      <div class="oddT">Сколько одинаковых сыграло</div><div class="payZ sys"><div class="hd"><i></i><b>7–8</b><b>9–10</b><b>11–12</b><b>13+</b></div>${ZS_PAY.map((p, i) => [p, i]).reverse().map(([p, i]) => `<div><i>${ZS[i][0]}</i>${p.map((v) => `<b>${zMul(v)}</b>`).join('')}</div>`).join('')}</div><div class="payX sys"><div><i>🧟🧟🧟</i>от 9 одинаковых играют где угодно, а 7 и 8 — если стоят на соседних барабанах, начиная с левого</div><div><i>🎀</i>заменяет любую картинку, кроме 🌕</div><div><i>🌕🌕🌕</i>${ZS_FREE} вращений бесплатно, всё ×${ZS_MUL}</div></div>${oddsBox()}`;
   }
+  // ---- украшения слота: двигаются только сдвигом и прозрачностью, чтобы телефон не тормозил
+  const zPop = (h, ms) => { const f = $('zFx'); if (!f) return; const e = document.createElement('div'); e.className = 'zpop'; e.innerHTML = h; f.append(e); setTimeout(() => e.classList.add('out'), ms); setTimeout(() => e.remove(), ms + 320); return e; };
+  function zCoins(cells) { // из сыгравших картинок вылетают монеты
+    const f = $('zFx'); if (!f) return; const a = [...cells], k = Math.max(1, Math.ceil(a.length / 12)); a.filter((_, i) => i % k === 0).forEach((c, i) => { const e = document.createElement('i'), col = Math.floor(c / ZR), row = c % ZR; e.className = 'fly'; e.textContent = '🪙'; e.style.cssText = `left:${col * 20 + 10}%;top:${row * 25 + 12}%;--x:${(2 - col) * 34 + (Math.random() * 40 - 20)}px;--y:${(ZR - row) * 50}px;animation-delay:${i * 45}ms;font-style:normal`; f.append(e); setTimeout(() => e.remove(), 1100 + i * 45); });
+  }
+  function zCount(el, to, ms) { const t0 = performance.now(), step = () => { if (!el || !el.isConnected) return; const k = Math.min(1, (performance.now() - t0) / ms); el.textContent = '🪙 ' + fmt(Math.round(to * (1 - Math.pow(1 - k, 2)))); if (k < 1) requestAnimationFrame(step); }; step(); }
   function spinZs() {
     if (busy) return; const st = slotStakes(mul())[stake], s = S(), c = cas(); if (!pay({ coins: st })) return;
     const o = rollZs(), win = Math.round(o.x * st), N = o.spins.length; s.coins += win; c.b2 = Math.max(c.b2 || 0, Math.floor(o.x)); A.save(); busy = true; A.wallet(win);
-    const box = document.querySelector('.casBox.zs'), tx = $('slotTx'), svg = $('zSvg'), btn = $('zBtn'), cols = [...document.querySelectorAll('.zst')]; let cur = zG, fin = false, sum = 0; const T = [], at = (ms, f) => T.push(setTimeout(() => { if (!fin) f(); }, ms));
+    const box = document.querySelector('.casBox.zs'), tx = $('slotTx'), zr = $('zR'), fx = $('zFx'), par = $('zPar'), btn = $('zBtn'), cols = [...document.querySelectorAll('.zst')]; let cur = zG, fin = false, sum = 0; const T = [], at = (ms, f) => T.push(setTimeout(() => { if (!fin) f(); }, ms));
     document.querySelectorAll('[data-zs],[data-stake]').forEach((b) => b.classList.add('off')); if (box) box.classList.remove('won');
     const end = () => {
       if (fin) return; fin = true; T.forEach(clearTimeout); busy = false; onLeave = null; const q = o.spins[N - 1]; zG = q.g; zHit = q.hits;
-      const big = o.x >= 100 ? 'КУШ!' : o.x >= 30 ? 'МЕГАВЫИГРЫШ!' : o.x >= 10 ? 'КРУПНЫЙ ВЫИГРЫШ!' : N > 1 ? 'Бонус принёс' : 'Выигрыш', plus = win > st;
-      zTxt = !win ? (N > 1 ? 'Бонус пустой, бывает' : 'Мимо') : plus ? `${big} <b>🪙 ${fmt(win)}</b>` : `Вернулось <b>🪙 ${fmt(win)}</b>`; // меньше ставки — это не выигрыш, не празднуем
+      const big = o.x >= 100 ? 'КУШ!' : o.x >= 30 ? 'МЕГАВЫИГРЫШ!' : o.x >= 10 ? 'КРУПНЫЙ ВЫИГРЫШ!' : N > 1 ? 'Бонус принёс' : 'Выигрыш', plus = win > st, l = N > 1 ? '' : ' · ' + zList(q.hits);
+      zTxt = !win ? (N > 1 ? 'Бонус пустой, бывает' : 'Мимо') : plus ? `${big} <b>🪙 ${fmt(win)}</b>${l}` : `Вернулось <b>🪙 ${fmt(win)}</b>${l}`; // меньше ставки — это не выигрыш, не празднуем
       if (plus) { o.x >= 10 ? sfx.win() : sfx.lvl(); haptic(o.x >= 10 ? 'heavy' : 'ok'); } A.refresh();
-      const m = document.querySelector('.casBox.zs'); if (m && plus) m.classList.add('won'); if (o.x >= 30) { showCase({ kind: 'item', it: { t: 'coins', n: win } }); confetti(); }
+      const m = document.querySelector('.casBox.zs'); if (m && plus) { m.classList.add('won'); zCoins(zOn(zHit)); if (o.x >= 10 && o.x < 30) { const e = zPop(`<b>${N > 1 ? 'БОНУС УДАЛСЯ!' : 'КРУПНЫЙ ВЫИГРЫШ!'}</b><em></em>`, 1900); if (e) zCount(e.lastChild, win, 1200); } } if (o.x >= 30) { showCase({ kind: 'item', it: { t: 'coins', n: win } }); confetti(); }
     };
     onLeave = end;
+    const zombies = (n) => { while (par.querySelectorAll('i:not(.ko)').length < n) { const e = document.createElement('i'); e.textContent = '🧟'; par.append(e); } };
     const play = (i) => {
-      const q = o.spins[i], free = i > 0, moons = [0, 1, 2, 3, 4].map((k) => q.g.slice(k * 3, k * 3 + 3).filter((v) => v === ZM).length); let t = free ? 0.45 : 0.7, seen = 0; svg.innerHTML = '';
+      const q = o.spins[i], free = i > 0, moons = [0, 1, 2, 3, 4].map((k) => q.g.slice(k * ZR, k * ZR + ZR).filter((v) => v === ZM).length); let t = free ? 0.45 : 0.7, seen = 0; const H = zr.querySelector('.zr').clientHeight / ZR, go = [], ln = $('zSvg'); zr.classList.remove('show'); fx.innerHTML = ''; if (ln) ln.innerHTML = '';
       tx.innerHTML = free ? `🌕 Осталось: <b>${q.left - (q.more || 0)}</b> · собрано <b>🪙 ${fmt(Math.round(sum * st))}</b>` : 'Крутим…';
+      if (free) { const g = par.querySelector('u'), z = par.querySelector('i:not(.ko)'); if (g) { g.classList.remove('sh'); void g.offsetWidth; g.classList.add('sh'); } if (z) { z.classList.add('ko'); at(520, () => z.remove()); } noise(0.06, 0.09, 1500, 1); } // каждое вращение Полинка снимает одного зомби: сколько их осталось, столько и вращений
       cols.forEach((el, k) => {
-        if (k) t += (free ? 0.13 : 0.22) + (seen >= 2 ? 0.55 : 0); const wait = seen >= 2, dur = t, n = Math.round(dur * 13), H = el.parentNode.clientHeight / 3, stop = moons[k]; seen += moons[k];
-        el.innerHTML = [...cur.slice(k * 3, k * 3 + 3), ...Array.from({ length: n }, () => Math.floor(Math.random() * 8)), ...q.g.slice(k * 3, k * 3 + 3)].map((v) => zCell(v)).join('');
-        el.style.transition = 'none'; el.style.transform = 'translateY(0)'; void el.offsetWidth; el.style.transition = `transform ${dur}s cubic-bezier(.2,.7,.25,1.02)`; el.style.transform = `translateY(${-(n + 3) * H}px)`; el.parentNode.classList.toggle('hot', wait);
+        if (k) t += (free ? 0.13 : 0.22) + (seen >= 2 ? 0.55 : 0); const wait = seen >= 2, dur = t, n = Math.round(dur * 11), stop = moons[k]; seen += moons[k];
+        el.innerHTML = [...q.g.slice(k * ZR, k * ZR + ZR), ...Array.from({ length: n }, () => Math.floor(Math.random() * 8)), ...cur.slice(k * ZR, k * ZR + ZR)].map((v) => zCell(v)).join('');
+        el.style.transition = 'none'; el.style.transform = `translateY(${-(n + ZR) * H}px)`; go.push(() => { el.style.transition = `transform ${dur}s cubic-bezier(.2,.7,.25,1.02)`; el.style.transform = 'translateY(0)'; }); el.parentNode.classList.toggle('hot', wait);
         at(dur * 1000 - 40, () => { el.parentNode.classList.remove('hot'); tone(stop ? 880 : 260 + k * 60, stop ? 0.2 : 0.07, stop ? 'triangle' : 'square', 0.07); if (!stop) noise(0.04, 0.06, 900, 1); haptic('light'); });
       });
+      void zr.offsetWidth; go.forEach((f) => f()); // раскладку считаем один раз на все барабаны
       at(t * 1000 + 90, () => {
-        cur = q.g; sum += q.x; const on = zOn(q.hits); cols.forEach((el, k) => { el.style.transition = 'none'; el.style.transform = ''; el.innerHTML = [0, 1, 2].map((r) => zCell(q.g[k * 3 + r], on.has(k * 3 + r) || (q.moon && q.g[k * 3 + r] === ZM))).join(''); }); svg.innerHTML = zSvg(q.hits);
+        cur = q.g; sum += q.x; const on = zOn(q.hits); if (q.moon) q.g.forEach((v, j) => { if (v === ZM) on.add(j); }); cols.forEach((el, k) => { el.style.transition = 'none'; el.style.transform = ''; el.innerHTML = ROWS.map((r) => zCell(q.g[k * ZR + r], on.has(k * ZR + r))).join(''); }); zr.classList.toggle('show', on.size > 0);
         if (N === 1) { end(); return; }
-        if (!i) { box.classList.add('free'); tx.innerHTML = `<b>🌕 БОНУС! ${ZS_FREE} бесплатных вращений</b>`; sfx.win(); haptic('heavy'); if (btn) { btn.dataset.zs = ''; btn.dataset.zskip = '1'; btn.classList.remove('off'); btn.textContent = 'СРАЗУ К ИТОГУ'; } at(1700, () => play(1)); return; }
-        if (q.x) { sfx.coin(); tx.innerHTML = `+<b>🪙 ${fmt(Math.round(q.x * st))}</b>${q.more ? ' и ещё вращений: ' + q.more : ''}`; } else if (q.more) { sfx.lvl(); tx.innerHTML = `<b>🌕 Ещё вращений: ${q.more}</b>`; }
-        at(q.x || q.more ? 850 : 260, () => (i + 1 < N ? play(i + 1) : end()));
+        if (ln) ln.innerHTML = zSvg(q.hits);
+        if (!i) {
+          tx.innerHTML = `<b>🌕 БОНУС! ${ZS_FREE} бесплатных вращений</b>`; sfx.win(); haptic('heavy'); if (btn) { btn.dataset.zs = ''; btn.dataset.zskip = '1'; btn.classList.remove('off'); btn.textContent = 'СРАЗУ К ИТОГУ'; }
+          at(800, () => { box.classList.add('free'); par.innerHTML = '<u>🔫</u>'; zombies(ZS_FREE); for (let b = 0; b < 3; b++) { const e = document.createElement('i'); e.className = 'zbat'; e.textContent = '🦇'; e.style.cssText = `font-style:normal;top:${14 + b * 26}px;animation-delay:${b * 1.6}s`; box.append(e); } zPop(`<div class="mo">🌕🌕🌕</div><b>БОНУС</b><em>${ZS_FREE} вращений · всё ×${ZS_MUL}</em>`, 1500); [392, 523, 659, 784].forEach((f, k) => tone(f, 0.14 + k * 0.1, 'triangle', 0.07)); }); at(2700, () => play(1)); return;
+        }
+        if (q.x) { sfx.coin(); zCoins(zOn(q.hits)); tx.innerHTML = `+<b>🪙 ${fmt(Math.round(q.x * st))}</b> · ${zList(q.hits)}${q.more ? ' и ещё вращений: ' + q.more : ''}`; } else if (q.more) { sfx.lvl(); tx.innerHTML = `<b>🌕 Ещё вращений: ${q.more}</b>`; }
+        if (q.more) { zombies(q.left); zPop(`<b>+${q.more} 🌕</b>`, 800); }
+        at(q.more ? 1250 : q.x ? 1100 : 260, () => (i + 1 < N ? play(i + 1) : end()));
       });
     };
-    if (!cols.length || !tx || !svg) { end(); return; } play(0);
+    if (!cols.length || !tx || !fx || !par) { end(); return; } play(0);
   }
   function casinoHTML() {
     const c = cas(), s = S(), t = (id, n) => `<button class="${sub === id ? 'on' : ''}" data-sub="${id}">${n}</button>`; let h = `<div class="cSub">${t('wheel', '🎡 Колесо')}${t('slot', '🍒 Фрукты')}${t('zs', '🧟 Куш')}${t('scr', '🎫 Скретч')}</div>`;
-    if (sub === 'wheel') h += `<div class="casBox"><div class="jpot"><small class="sys">БАНК КОЛЕСА</small><b>💎 ${c.jp}</b><small class="sys">${hasFit('fortuna') ? 'растёт с каждым вращением' : '+ образ «Леди Фортуна»'}</small></div><div class="whl"><canvas id="whlC" width="640" height="640"></canvas><i class="ptr" id="whlP"></i></div>
+    if (sub === 'wheel') h += `<div class="casBox"><div class="jpot"><small class="sys">БАНК КОЛЕСА</small><b>💎 ${c.jp}</b><small class="sys">${hasFit('fortuna') ? 'растёт с каждым вращением' : '+ образ «Леди Фортуна»'}</small></div><div class="whl"><div class="whlR" id="whlR"><canvas id="whlC" width="640" height="640"></canvas>${wheelIcons()}</div><b class="whlH">🎀</b><i class="ptr" id="whlP"></i></div>
       <button class="bigBtn ${!c.w || s.tk ? '' : 'off'}" data-spin="1">${!c.w ? 'КРУТИТЬ БЕСПЛАТНО' : 'КРУТИТЬ · 🎟️ 1'}</button><div class="tks"><span class="sys">Билеты: <b>🎟️ ${s.tk}</b></span><button class="buy" data-tk="1">+1 · 💎 ${TICKET_PRICE}</button><button class="buy" data-tk="5">+5 · 💎 ${PACK5}</button></div></div>${hintBox()}${oddsBox()}`;
     else if (sub === 'zs') h += zsHTML();
     else if (sub === 'slot') { const st = slotStakes(mul());
@@ -285,17 +305,15 @@ export function initShop(A) {
   }
   const scrName = (i) => { const q = SCRATCH[i]; return q.t === 'coins' ? fmt(Math.round(q.k * scratchPrice(mul()))) + ' монет' : q.n + ' ' + (q.t === 'gems' ? plural(q.n, 'кристалл', 'кристалла', 'кристаллов') : q.t === 'sh' ? plural(q.n, 'деталь', 'детали', 'деталей') : 'билет'); };
   function wheelOdds() { const m = new Map(); for (const q of WHEEL) { const k = q.t + (q.k || q.n || ''); const o = m.get(k) || { q, p: 0 }; o.p += q.p; m.set(k, o); } return [...m.values()].sort((a, b) => b.p - a.p).map(({ q, p }) => `<span>${q.t === 'street' || q.t === 'neon' ? '📦 ' + (q.t === 'street' ? 'уличный' : 'неоновый') : ICON[q.t] + ' ' + (q.t === 'jp' ? 'банк' : amt(q).replace('+', ''))} — <b>${p}%</b></span>`).join(''); }
-  function drawWheel(ang) {
-    const cv = $('whlC'); if (!cv) return; const x = cv.getContext('2d'), R = 320; x.clearRect(0, 0, 640, 640); x.save(); x.translate(R, R);
+  // значки и числа — обычный текст поверх рисунка: на айфоне эмодзи, нарисованные переливающейся краской, сливались с сектором
+  function wheelIcons() { let a = 0; return WHEEL.map((q) => { const m = (a + q.p / 2) * 3.6; a += q.p; return `<span class="${q.p < 5 ? 'thin' : ''}" style="transform:rotate(${m}deg)"><i>${q.t === 'jp' ? '🏆' : q.t === 'street' || q.t === 'neon' ? '📦' : ICON[q.t]}</i>${q.p < 5 ? '' : `<b>${q.k ? fmt(nice(q.k * mul())) : q.n ? '×' + q.n : 'кейс'}</b>`}</span>`; }).join(''); }
+  function drawWheel(ang) { // рисунок делаем один раз, дальше колесо просто поворачивается
+    const cv = $('whlC'), box = $('whlR'); if (!cv || !box) return; box.style.transform = `rotate(${ang}rad)`; if (cv.dataset.ok) return; cv.dataset.ok = 1; const x = cv.getContext('2d'), R = 320; x.clearRect(0, 0, 640, 640); x.save(); x.translate(R, R);
     const g0 = x.createRadialGradient(0, 0, 250, 0, 0, 318); g0.addColorStop(0, '#7a4a08'); g0.addColorStop(0.5, '#ffd873'); g0.addColorStop(1, '#8a5208'); x.fillStyle = g0; x.beginPath(); x.arc(0, 0, 316, 0, 7); x.fill();
-    for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832; x.fillStyle = (i + Math.floor(ang * 3)) % 2 ? '#fff6c8' : '#ff8a2a'; x.beginPath(); x.arc(Math.cos(a) * 299, Math.sin(a) * 299, 8, 0, 7); x.fill(); }
-    x.rotate(ang - Math.PI / 2); let a = 0;
-    for (const q of WHEEL) {
-      const w = (q.p / 100) * 6.2832; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 282, a, a + w); x.closePath(); const g = x.createRadialGradient(0, 0, 40, 0, 0, 282); g.addColorStop(0, '#0e1420'); g.addColorStop(0.35, q.c); g.addColorStop(1, q.c); x.fillStyle = g; x.fill(); x.strokeStyle = 'rgba(255,240,190,.75)'; x.lineWidth = 3; x.stroke();
-      x.save(); x.rotate(a + w / 2); x.textAlign = 'center'; x.textBaseline = 'middle'; const thin = q.p < 5; x.translate(thin ? 252 : 222, 0); x.rotate(Math.PI / 2); x.font = (thin ? 26 : 50) + 'px sans-serif'; x.fillText(q.t === 'jp' ? '🏆' : q.t === 'street' || q.t === 'neon' ? '📦' : ICON[q.t], 0, 0);
-      if (!thin) { x.font = '27px "Russo One", Arial'; x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.55)'; const tx = q.k ? fmt(nice(q.k * mul())) : q.n ? '×' + q.n : 'кейс'; x.strokeText(tx, 0, 46); x.fillStyle = '#fff'; x.fillText(tx, 0, 46); } x.restore(); a += w;
-    }
-    x.restore(); const g1 = x.createRadialGradient(R - 14, R - 16, 4, R, R, 52); g1.addColorStop(0, '#fff3b8'); g1.addColorStop(1, '#c27a10'); x.fillStyle = g1; x.beginPath(); x.arc(R, R, 50, 0, 7); x.fill(); x.font = '46px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🎀', R, R + 3);
+    for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832; x.fillStyle = i % 2 ? '#fff6c8' : '#ff8a2a'; x.beginPath(); x.arc(Math.cos(a) * 299, Math.sin(a) * 299, 8, 0, 7); x.fill(); }
+    x.rotate(-Math.PI / 2); let a = 0;
+    for (const q of WHEEL) { const w = (q.p / 100) * 6.2832; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 282, a, a + w); x.closePath(); const g = x.createRadialGradient(0, 0, 40, 0, 0, 282); g.addColorStop(0, '#0e1420'); g.addColorStop(0.35, q.c); g.addColorStop(1, q.c); x.fillStyle = g; x.fill(); x.strokeStyle = 'rgba(255,240,190,.75)'; x.lineWidth = 3; x.stroke(); a += w; }
+    x.restore(); const g1 = x.createRadialGradient(R - 14, R - 16, 4, R, R, 52); g1.addColorStop(0, '#fff3b8'); g1.addColorStop(1, '#c27a10'); x.fillStyle = g1; x.beginPath(); x.arc(R, R, 50, 0, 7); x.fill();
   }
   function spinWheel() {
     if (busy) return; const c = cas(), s = S(); if (c.w && s.tk < 1) return no('Нет билетов. Купи за 💎 или получи в событии');
@@ -330,9 +348,16 @@ export function initShop(A) {
   function endScratch() { if (!scr || scr.done) return; scr.done = true; onLeave = null; if (scr.r) { const big = scr.w === 6; present(scr.r, big); if (!big) sfx.lvl(); } else sfx.no(); A.refresh(); }
   function setupScratch() {
     const cv = $('scrC'); if (!cv) return; const x = cv.getContext('2d'); const g = x.createLinearGradient(0, 0, 540, 540); g.addColorStop(0, '#aab4c4'); g.addColorStop(0.5, '#e8edf4'); g.addColorStop(1, '#8c97a8'); x.fillStyle = g; x.fillRect(0, 0, 540, 540); x.fillStyle = 'rgba(60,74,96,.35)'; x.font = '30px "Russo One", Arial'; x.textAlign = 'center'; x.save(); x.rotate(-0.4); for (let i = -2; i < 9; i++) for (let k = 0; k < 14; k++) x.fillText('🎀 POLINKA', i * 210 - 60, k * 62); x.restore();
-    if (!scr || scr.done) { cv.style.pointerEvents = 'none'; return; } const seen = new Set(); let last = null;
-    const rub = (e) => { const r = cv.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * 540, py = ((e.clientY - r.top) / r.height) * 540; x.globalCompositeOperation = 'destination-out'; x.lineWidth = 86; x.lineCap = 'round'; x.beginPath(); x.moveTo(...(last || [px, py])); x.lineTo(px + 0.1, py); x.stroke(); const a = last || [px, py], n = Math.max(1, Math.round(Math.hypot(px - a[0], py - a[1]) / 20)); for (let i = 0; i <= n; i++) { const qx = a[0] + ((px - a[0]) * i) / n, qy = a[1] + ((py - a[1]) * i) / n; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const u = Math.floor((qx + dx * 26) / 45), v = Math.floor((qy + dy * 26) / 45); if (u >= 0 && v >= 0 && u < 12 && v < 12) seen.add(u + v * 12); } } last = [px, py]; if (Math.random() < 0.4) noise(0.03, 0.04, 3500, 1); if (seen.size > 95) endScratch(); };
-    cv.addEventListener('pointerdown', (e) => { last = null; try { cv.setPointerCapture(e.pointerId); } catch (q) {} cv.on = true; rub(e); e.preventDefault(); }); cv.addEventListener('pointermove', (e) => { if (cv.on) rub(e); }); for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { cv.on = false; });
+    if (!scr || scr.done) { cv.style.pointerEvents = 'none'; return; } const seen = new Set(), my = scr; let last = null, on = false, full = false, snd = 0;
+    const fin = () => { if (scr === my) endScratch(); }, stop = () => { on = false; last = null; if (full) setTimeout(fin, 30); };
+    const rub = (e) => {
+      const r = cv.getBoundingClientRect(); if (full || scr !== my || my.done || !cv.isConnected || r.width < 1) { on = false; return; } // айфон шлёт касания и убранному холсту, у него ширина 0: считать по нему нельзя
+      const px = ((e.clientX - r.left) / r.width) * 540, py = ((e.clientY - r.top) / r.height) * 540, a = last || [px, py]; x.globalCompositeOperation = 'destination-out'; x.lineWidth = 86; x.lineCap = 'round'; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(px + 0.1, py); x.stroke();
+      const n = clamp(Math.round(Math.hypot(px - a[0], py - a[1]) / 20), 1, 60); for (let i = 0; i <= n; i++) { const qx = a[0] + ((px - a[0]) * i) / n, qy = a[1] + ((py - a[1]) * i) / n; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const u = Math.floor((qx + dx * 26) / 45), v = Math.floor((qy + dy * 26) / 45); if (u >= 0 && v >= 0 && u < 12 && v < 12) seen.add(u + v * 12); } }
+      last = [px, py]; const t = performance.now(); if (t - snd > 70) { snd = t; noise(0.03, 0.04, 3500, 1); }
+      if (seen.size > 95) { full = true; cv.style.transition = 'opacity .25s'; cv.style.opacity = 0; setTimeout(fin, 700); } // приз показываем, когда палец поднят, или через 0,7 с
+    };
+    cv.addEventListener('pointerdown', (e) => { last = null; on = true; rub(e); }); cv.addEventListener('pointermove', (e) => { if (on) rub(e); }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) cv.addEventListener(n, stop);
   }
 
   // ---------------------------------------------------------------- Кейсы

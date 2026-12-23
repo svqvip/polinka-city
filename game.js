@@ -581,7 +581,7 @@ class Unit {
   }
   flash(v) { for (const m of this.mats) if (m.emissive) m.emissive.setScalar(v); }
   update(dt) {
-    this.mixer.update(dt);
+    this.mixer.update(dt); if (this.pose) this.pose(this);
     if (this.wrist && this.tier >= 0) {
       this.g.updateMatrixWorld(true);
       this.wrist.getWorldPosition(V1); this.g.worldToLocal(V1);
@@ -753,14 +753,15 @@ function renderCrowds() {
   zShadow.count = sc; zShadow.instanceMatrix.needsUpdate = true;
   // солдаты отряда (смотрят вперёд, то есть поворот π)
   let ss = 0; shieldIM.count = medIM.count = 0;
-  const putS = (an, f, x, z, col, sc2 = 1) => {
+  const putS = (an, f, x, z, col, sc2 = 1, ry = Math.PI, y = 0) => {
     const im = an.im[f], k = im.count++;
-    m4.makeRotationY(Math.PI); m4.scale(V1.set(sc2, sc2, sc2)); m4.setPosition(x, 0, z);
+    m4.makeRotationY(ry); m4.scale(V1.set(sc2, sc2, sc2)); m4.setPosition(x, y, z);
     im.setMatrixAt(k, m4); im.setColorAt(k, col);
   };
   const base = tmpC.clone();
   for (const s of squad) {
     const an = SQ.fire, f = (((s.ph * an.nf) | 0) + ((performance.now() / 1000 / an.dur) * an.nf | 0)) % an.nf;
+    if (vic) { putS(an, 0, s.x, s.z, base.setRGB(1.5, 1.5, 1.5), 1, s.x < 0 ? -1.15 : 1.15, Math.max(0, Math.sin(vic.t * 7 + s.ph * 6)) * (vic.t < 4 ? 0.2 : 0)); if (ss < sqShadowN) setIM(sqShadow, ss++, s.x, 0.03, s.z, 0.8, 1, 0.8); continue; } // в сцене победы отряд стоит по бокам и подпрыгивает
     putS(an, f, s.x, s.z, base.setRGB(1.5, 1.5, 1.5));
     if (s.role === 'shield') setIM(shieldIM, shieldIM.count++, s.x - 0.12, 0.95, s.z - 0.22, 1, 1, 1); else if (s.role === 'medic') setIM(medIM, medIM.count++, s.x, 1.22, s.z + 0.24, 1, 1, 1);
     if (ss < sqShadowN) setIM(sqShadow, ss++, s.x, 0.03, s.z, 0.8, 1, 0.8);
@@ -1702,7 +1703,7 @@ function duoSkills(dt, st) {
 }
 // светящиеся частицы вокруг Полинки у дорогих образов
 function heroFx(dt) {
-  animFit(hero, envT); const c = hero && !hero.dead && fitById(hero.fit).fx; if (!c || mode === 'pause' || mode === 'result' || Math.random() > dt * (mode === 'menu' ? 12 : 7)) return;
+  animFit(hero, envT); const c = hero && !hero.dead && fitById(hero.fit).fx; if (!c || mode === 'pause' || (mode === 'result' && !vic) || Math.random() > dt * (mode === 'menu' ? 12 : 7)) return;
   pPtr = (pPtr + 1) % MAXP; const p = ps[pPtr], a = Math.random() * 6.3, r = 0.45 + Math.random() * 0.4;
   Object.assign(p, { on: true, x: hero.g.position.x + Math.cos(a) * r, y: hero.g.position.y + 0.1 + Math.random() * 1.7, z: Math.sin(a) * r, vx: 0, vy: 0.45, vz: mode === 'menu' ? 0 : 1.2, g: 0, life: 1.1, max: 1.1, s: 0.42 }); pMesh.setColorAt(p.i, tmpC.setHex(Math.random() < 0.3 ? 0xffffff : c)); pColorDirty = true;
 }
@@ -1873,7 +1874,36 @@ function updateBoss(dt) {
 // ---------------------------------------------------------------- Состояние игры
 let mode = 'loading', run = null, heroX = 0, heroTX = 0, camT = 0, shake = 0, flashT = 0, previewId = null;
 const keys = { l: false, r: false };
+// ---- сцена победы: город замирает, герой прыгает в кадр и радуется, рядом его отряд
+let vic = null; const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vD = new THREE.Vector3(), qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qC = new THREE.Quaternion();
+function aimBone(b, c, x, y, z) { // поворачиваем кость так, чтобы она смотрела в нужную сторону
+  b.getWorldPosition(vA); c.getWorldPosition(vB).sub(vA).normalize(); qA.setFromUnitVectors(vB, vD.set(x, y, z).normalize());
+  b.getWorldQuaternion(qB).premultiply(qA); b.parent.getWorldQuaternion(qC).invert(); b.quaternion.copy(qC.multiply(qB)); b.updateMatrixWorld(true);
+}
+function cheer(u) { // руки вверх: правая с оружием, левая машет
+  if (!u.arms) { u.arms = {}; u.model.traverse((o) => { const m = o.isBone && /(Right|Left)(Arm|ForeArm|Hand)$/.exec(o.name); if (m) u.arms[m[1] + m[2]] = o; }); }
+  const a = u.arms, s = Math.sin(vic.t * 7 + (u === pal ? 1.6 : 0)) * 0.16; if (!a.RightHand || !a.LeftHand || !a.RightForeArm || !a.LeftForeArm) return; u.g.updateMatrixWorld(true);
+  aimBone(a.RightArm, a.RightForeArm, -0.62, 0.8 + s, 0.12); aimBone(a.RightForeArm, a.RightHand, -0.12, 1, 0.12); aimBone(a.LeftArm, a.LeftForeArm, 0.72, 0.62 - s, 0.15); aimBone(a.LeftForeArm, a.LeftHand, 0.3 + s * 2, 1, 0.12);
+}
+function rayImg() { // лучи за надписью рисуем один раз: дальше картинка просто крутится и не грузит телефон
+  const el = $('result'); if (el.dataset.ray) return; el.dataset.ray = 1; const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), g = x.createRadialGradient(256, 256, 20, 256, 256, 225);
+  g.addColorStop(0, 'rgba(255,222,110,.55)'); g.addColorStop(1, 'rgba(255,222,110,0)'); x.fillStyle = g; for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU; x.beginPath(); x.moveTo(256, 256); x.arc(256, 256, 256, a, a + 0.16); x.closePath(); x.fill(); } el.style.setProperty('--ray', `url(${c.toDataURL()})`);
+}
+function vicStart() {
+  rayImg();
+  const roles = squad.slice(0, 8).map((q) => q.role); clearWorld(); for (const p of env.toxic) { p.on = false; p.m.visible = false; } heroX = heroTX = 0; camT = 0; env.podium.visible = true;
+  roles.forEach((role, i) => { const k = i >> 1; squad.push({ x: (i % 2 ? 1 : -1) * (1.25 + k * 0.42 + (pal ? 0.35 : 0)), z: -1.1 - k * 1.15, shotT: 0, ph: Math.random(), role }); });
+  vic = { t: 0, land: false, pop: 0.9 }; for (const u of both()) { u.base = 'idle'; u.play('idle', 0); u.pose = cheer; }
+}
+function vicUpdate(dt) {
+  vic.t += dt;
+  if (!vic.land && vic.t > 0.42) { vic.land = true; shake = 0.28; noise(0.18, 0.2, 500, 1); haptic('heavy'); for (const u of both()) burst(sideX(u), 0.35, 0.2, 0xffe9b0, 16, 4, 9, 0.6, 1.4); }
+  if (vic.t > vic.pop && vic.t < 4.2) { vic.pop += 0.42; const s = Math.random() < 0.5 ? -1 : 1; for (let i = 0; i < 3; i++) burst(s * (0.9 + Math.random() * 0.5), 2 + Math.random() * 0.8, -0.4, CONF[(Math.random() * CONF.length) | 0], 9, 4.5, 6, 1.3, 1.3); }
+  renderCrowds();
+}
+const vicY = (u) => { const t = vic.t; if (t < 0.42) return 4.6 * (1 - (t / 0.42) ** 2); const q = t - 0.42 - (u === pal ? 0.18 : 0); return q < 0 ? 0 : Math.abs(Math.sin(q * 5.2)) * (q < 3.6 ? 0.3 : 0.07); };
 function clearWorld() {
+  vic = null; for (const u of both()) u.pose = null;
   for (const z of zs) z.on = false; zActive = 0;
   for (const b of bs) if (b.on) { b.on = false; bMesh.setMatrixAt(b.i, ZERO); }
   bMesh.instanceMatrix.needsUpdate = true;
@@ -2087,7 +2117,7 @@ function eliteReward(z) {
 }
 function win() {
   if (run.state !== 'fight') return;
-  run.state = 'won'; run.end = 2.4; sfx.win(); haptic('ok');
+  run.state = 'won'; run.end = 0.75; sfx.win(); haptic('ok'); // дальше бой идёт вдвое медленнее и сменяется сценой победы
   for (const z of zs) if (z.on && !z.dying) killZombie(z, false);
   for (const u of both()) { u.base = 'idle'; u.play('idle', 0.3); } if (run.duo) for (let i = 0; i < 5; i++) setTimeout(() => { if (mode === 'play') floater('💗', heroX + (Math.random() - 0.5) * 1.6, 2.3 + Math.random(), 0, 'big'); }, i * 260);
   track('win', 1); if (run.L % 5 === 0) track('boss', 1);
@@ -2111,10 +2141,12 @@ function finishRun() {
   save();
   mode = 'result'; hide('hud'); hide('heroBar'); env.range.visible = false;
   const P = powerOf(); $('rEv').textContent = evTxt;
-  $('rTitle').textContent = won ? 'VICTORY' : 'РУБЕЖ ПАЛ';
+  if (won) $('rTitle').innerHTML = [...'VICTORY'].map((c, i) => `<span data-c="${c}" style="--y:${(i - 3) ** 2 * 1.7}px;--r:${(i - 3) * 3.2}deg;--d:${0.5 + i * 0.06}s"><em>${c}</em></span>`).join(''); else $('rTitle').textContent = 'РУБЕЖ ПАЛ';
+  $('result').classList.toggle('vicS', won);
   $('rTitle').className = won ? 'win' : 'lose';
   $('rIcon').textContent = won ? '☣️' : '💀';
-  $('rStars').textContent = won ? (hpP > 0.7 ? '⭐⭐⭐' : hpP > 0.35 ? '⭐⭐☆' : '⭐☆☆') : '';
+  $('rStars').innerHTML = won ? [0, 1, 2].map((i) => `<i class="${i < sum.stars ? 'on' : ''}" style="--d:${1.05 + i * 0.22}s">⭐</i>`).join('') : '';
+  $('rLoot').innerHTML = won ? [['🪙', '+' + fmt(earned)], gems ? ['💎', '+' + gems] : 0, ['⚡', '+' + xp, 'опыта'], ['🧟', run.kills, 'комбо ×' + run.maxCombo]].filter(Boolean).map(([i, v, s], k) => `<div style="--d:${1.5 + k * 0.12}s"><i>${i}</i><b>${v}</b>${s ? `<small class="sys">${s}</small>` : ''}</div>`).join('') : '';
   $('rExp').textContent = 'Получено опыта  EXP ×' + xp;
   $('rKills').textContent = 'Убито 🧟 ×' + run.kills + '   ·   лучшее комбо ×' + run.maxCombo;
   $('rCoins').textContent = '+' + fmt(earned) + ' 🪙' + (gems ? '   +' + gems + ' 💎' : '');
@@ -2122,8 +2154,9 @@ function finishRun() {
   else if (won) $('rTip').textContent = L % 5 === 0 ? 'Главный босс повержен! Дальше будет жарче.' : '';
   else if (P < recShow(L)) $('rTip').innerHTML = `Твоя сила <b style="color:#ff6a6a">${fmt(P)}</b>, а тут нужно <b style="color:#3ddc84">${fmt(recShow(L))}</b>.<br>Прокачай урон, скорострельность и стартовый отряд.`;
   else $('rTip').textContent = 'Разбивай ворота выстрелами: синие дают бонус, красные надо сломать, пока не доехали. Бочки с бойцами тоже бей: отряд решает всё.';
-  const ms = openStage(S.maxLevel, S.met), nw = !DEV && ms > S.met; $('rMain').textContent = nw ? MEET[ms].go + ' ▶' : won ? 'ПРОДОЛЖИТЬ ▶' : 'ЕЩЁ РАЗ'; if (nw) $('rTip').textContent = ms === 1 ? 'Первая глава пройдена, и на рубеж пришёл Рус!' : 'Вторая глава пройдена. Дальше они идут вместе!';
+  const ms = openStage(S.maxLevel, S.met), nw = !DEV && ms > S.met; $('rMain').textContent = nw ? MEET[ms].go + ' ▶' : won ? 'СЛЕДУЮЩИЙ УРОВЕНЬ ▶' : 'ЕЩЁ РАЗ'; if (nw) $('rTip').textContent = ms === 1 ? 'Первая глава пройдена, и на рубеж пришёл Рус!' : 'Вторая глава пройдена. Дальше они идут вместе!';
   show('result');
+  if (won) { vicStart(); const me = vic; for (let i = 0; i < sum.stars; i++) setTimeout(() => { if (vic === me) { tone(620 + i * 190, 0.22, 'triangle', 0.09); haptic('light'); } }, 1130 + i * 220); setTimeout(() => { if (vic === me) sfx.coin(); }, 1550); }
 }
 
 // ---------------------------------------------------------------- Игровой цикл
@@ -2481,7 +2514,7 @@ function bossDie() {
   if (!boss.on) return; wilt();
   boss.on = false; bubble.visible = false; boss.dead = true; boss.play('die', 0.1, true); boss.flash(0);
   for (let k = 0; k < 4; k++) burst(boss.g.position.x, 1.5 + k, boss.z, k % 2 ? 0x5f2a22 : 0x9a1c1c, 16, 9);
-  floater('💀 ПОБЕДА!', 0, 5, boss.z, 'big');
+  floater('💀 VICTORY!', 0, 5, boss.z, 'big');
   shake = 0.6; $('bossBar').classList.add('hidden');
   if (boss.truck) { explode(boss.g.position.x, boss.z, 6, 6); boss.g.visible = false; for (let i = 0; i < 5; i++) puff(boss.g.position.x + (Math.random() - 0.5) * 3, 1 + Math.random() * 2, boss.z, 4); }
   if (boss.next) { const nx = boss.next; corpses.push(boss); boss = null; toast('💀 ОДИН ГОТОВ!', 'gold'); run.nextBoss = nx; run.nextT = 1.6; return; }
@@ -2496,7 +2529,7 @@ let idleT = 0, fitK = 0, spinY = 0, spin = null, tallK = 0;
 function updateCamera(dt) {
   fitK = clamp(fitK + (panel === 'fits' && mode === 'menu' ? dt : -dt) * 4, 0, 1); if (panel !== 'fits') spinY *= Math.max(0, 1 - dt * 6);
   if (fitK > 0) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.13 * fitK * (2 - fitK), innerWidth, innerHeight); else if (camera.view) { camera.view = null; camera.updateProjectionMatrix(); }
-  const target = mode === 'menu' || mode === 'loading' ? 0 : 1;
+  const target = mode === 'menu' || mode === 'loading' || vic ? 0 : 1;
   camT += clamp(target - camT, -dt * 1.3, dt * 1.3);
   const e = camT * camT * (3 - 2 * camT);
   const ln = env.laneOn && mode !== 'menu'; // на уровнях с боковой дорожкой камера чуть правее
@@ -2504,6 +2537,7 @@ function updateCamera(dt) {
   cp.lerpVectors(MENU_POS, GAME_POS, e); const low = panel === 'fits' ? 0 : clamp((880 - innerHeight) / 200, 0, 1) * (1 - e); cp.y += 0.1 * tallK * (1 - e); cp.z += 0.85 * tallK * (1 - e) + 0.6 * low; /* на невысоком экране отъезжаем, чтобы выбор героя не закрывал ноги */ cp.x += ((ln ? 0.7 : 0) + heroX * (ln ? 0.6 : 0.45)) * e;
   cl.lerpVectors(MENU_LOOK, GAME_LOOK, e); cl.y += 0.08 * tallK * (1 - e) - 0.3 * low; cl.x += ((ln ? 0.9 : 0) + heroX * (ln ? 0.45 : 0.3)) * e;
   if (mode === 'menu') { idleT += dt; cp.x += Math.sin(idleT * 0.3) * 0.25; }
+  if (vic) { const k = Math.min(1, vic.t / 1.2), q = 1 - (1 - k) ** 3; cp.z += 2.4 - 2.05 * q; cp.x += Math.sin(vic.t * 0.35) * 0.3; cp.y += 0.12; }
   if (shake > 0) { shake = Math.max(0, shake - dt); cp.x += (Math.random() - 0.5) * shake; cp.y += (Math.random() - 0.5) * shake; }
   camera.position.copy(cp); camera.lookAt(cl);
   if (window.__cam) { camera.position.fromArray(window.__cam); camera.lookAt(...window.__cam.slice(3)); }
@@ -2513,8 +2547,8 @@ function updateCamera(dt) {
   for (const u of both()) {
     u.g.rotation.y = lerp(spinY + (pal ? (u === pal ? -0.3 : 0.3) : 0), Math.PI, e); // в меню пара чуть повёрнута друг к другу
     u.aim = lerp(1.1, 0, e);
-    if (mode === 'menu') u.g.position.x = sideX(u);
-    u.g.position.y = 0.25 * (1 - e);
+    if (mode === 'menu' || vic) u.g.position.x = sideX(u);
+    u.g.position.y = 0.25 * (1 - e) + (vic ? vicY(u) : 0); if (vic) { u.aim = -1.25; if (vic.t < 0.42) u.g.rotation.y += (1 - vic.t / 0.42) * TAU; }
     u.update(mode === 'pause' ? 0 : lastDt);
   }
 }
@@ -2531,7 +2565,7 @@ if (inTG) try { tg.onEvent('viewportChanged', resize); } catch (e) {}
 resize();
 
 const fpsEl = QS.has('fps') ? Object.assign(document.body.appendChild(document.createElement('div')), { id: 'fps' }) : null;
-let fpsN = 0, fpsT = 0, last = performance.now(), timeScale = 1, lastDt = 0;
+let shopSkip = 0, fpsN = 0, fpsT = 0, last = performance.now(), timeScale = 1, lastDt = 0;
 // если телефон не тянет (меньше 42 кадров/с) — сами снижаем: сначала чёткость теней и экрана, потом тени выключаем
 let qN = 0, qT = 0, qSlow = 0, quality = 0;
 function setQuality(q) {
@@ -2549,14 +2583,15 @@ function watchFps(raw) {
 }
 function frame(now) {
   requestAnimationFrame(frame);
+  if (mode === 'menu' && panel && panel !== 'fits' && SHOP_TABS.includes(panel) && (ui.busy() || ++shopSkip % 4)) return; // под магазином улицу почти не видно: рисуем её вчетверо реже, а пока крутятся автоматы, совсем не рисуем: телефон бережёт силы для анимаций
   let dt = (now - last) / 1000; last = now; watchFps(dt);
   if (dt > 0.05) dt = 0.05;
   lastDt = dt;
-  if (mode === 'play') { for (let k = 0; k < timeScale; k++) updateGame(dt); }
+  if (mode === 'play') { for (let k = 0; k < timeScale; k++) updateGame(run && run.state === 'won' ? dt * 0.5 : dt); } else if (vic) vicUpdate(dt);
   updateAmbient(dt);
   heroFx(dt); heartFx(); updateParticles(dt);
   updateCamera(dt);
-  if (mode === 'menu') env.podium.children[1].rotation.z += dt * 0.5;
+  if (mode === 'menu' || vic) env.podium.children[1].rotation.z += dt * 0.5;
   renderer.render(scene, camera);
   if (fpsEl) { fpsN++; fpsT += dt; if (fpsT >= 0.5) { fpsEl.textContent = Math.round(fpsN / fpsT) + ' FPS · зомби ' + zActive + ' · отряд ' + squad.length + ' · ' + renderer.info.render.calls + ' dc · ' + Math.round(renderer.info.render.triangles / 1000) + 'k tri'; fpsN = 0; fpsT = 0; } }
 }
