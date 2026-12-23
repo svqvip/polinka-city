@@ -5,9 +5,10 @@
 // =====================================================================
 export const TEAMS = [{ id: 'pol', n: 'Полинка', i: '🎀' }, { id: 'rus', n: 'Рус', i: '💪' }, { id: 'duo', n: 'Вместе', i: '💞' }];
 // какой уровень надо пройти, чтобы открылся герой: сначала Полинка одна, потом приходит Рус, потом они идут вместе
-export const OPEN = { rus: 5, duo: 10 };
-export const teamOpen = (t, maxLevel) => !OPEN[t] || maxLevel > OPEN[t];
-export const openStage = (maxLevel) => (teamOpen('duo', maxLevel) ? 2 : teamOpen('rus', maxLevel) ? 1 : 0);
+export const OPEN = { rus: 10, duo: 20 }; // после первой и после второй главы
+// met — какие встречи уже были: у кого герой открылся по старым правилам (раньше Рус приходил после 5-го), у того он и остаётся
+export const teamOpen = (t, maxLevel, met = 0) => !OPEN[t] || maxLevel > OPEN[t] || met >= (t === 'rus' ? 1 : 2);
+export const openStage = (maxLevel, met) => (teamOpen('duo', maxLevel, met) ? 2 : teamOpen('rus', maxLevel, met) ? 1 : 0);
 export const LOCK_T = { rus: `Рус придёт на помощь, когда Полинка победит босса ${OPEN.rus}-го уровня`, duo: `Вместе они пойдут после босса ${OPEN.duo}-го уровня. Тогда же откроется сердечко` };
 export const MEET = [null,
   { t: 'Рус с тобой!', x: `Босс повержен, и Рус дошёл до рубежа. Теперь можно играть и за него: <b>+20% здоровья</b>. Победи босса ${OPEN.duo}-го уровня, и они пойдут в бой вдвоём.`, b: '💪 Играть за Руса', team: 'rus', go: '💪 ВСТРЕТИТЬ РУСА' },
@@ -30,7 +31,7 @@ const GIFTS = [
 export const loveDef = () => ({ team: 'pol', met: 0, love: { xp: 0, day: '', got: {}, w: 0 } });
 export function loveNorm(s, j) {
   const num = (v) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
-  s.team = TEAMS.some((t) => t.id === j.team) && teamOpen(j.team, s.maxLevel) ? j.team : 'pol'; s.met = Math.min(2, num(j.met)); // met — какие встречи уже показали
+  s.met = Math.min(2, num(j.met)); s.team = TEAMS.some((t) => t.id === j.team) && teamOpen(j.team, s.maxLevel, s.met) ? j.team : 'pol'; // met — какие встречи уже показали
   const l = j.love && typeof j.love === 'object' ? j.love : {}; s.love = { xp: Math.min(LOVE_FULL, num(l.xp)), day: typeof l.day === 'string' ? l.day : '', got: {}, w: num(l.w) };
   if (l.got && typeof l.got === 'object') for (const g of GIFTS) if (num(l.got[g.id])) s.love.got[g.id] = Math.min(g.max, num(l.got[g.id]));
 }
@@ -63,7 +64,7 @@ export function initLove(A) { // A — то, что даёт game.js: S, fmt, sf
   const upText = (lv) => { const p = PERKS.find((q) => q.l === lv); return `💖 Сердечко: уровень ${lv}!` + (p ? ` Новое: ${p.n}` : ''); };
   return {
     hearts: () => A.hearts(),
-    dot: () => teamOpen('duo', A.S.maxLevel) && left(GIFTS[0]) > 0 && L().xp < LOVE_FULL,
+    dot: () => teamOpen('duo', A.S.maxLevel, A.S.met) && left(GIFTS[0]) > 0 && L().xp < LOVE_FULL,
     afterRun(o) { const n = loveForRun(o); if (o.won) L().w++; const full = L().xp >= LOVE_FULL, up = add(n); return full ? '💖 Сердечко заполнено полностью' : up ? upText(up) : n ? `💞 Любовь +${n} · сердечко ${pct(loveFill(L().xp))}%` : '💞 Победите вместе, чтобы сердечко росло'; },
     html() {
       const l = L(), a = loveAt(l.xp), b = A.base(), lo = loveBonus(l.xp), duo = A.S.team === 'duo', max = !a.need;

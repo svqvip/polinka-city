@@ -4,7 +4,7 @@
 //  крутится анимация: закрыть игру посреди вращения не страшно.
 // =====================================================================
 import * as THREE from 'three';
-import { GUNS, RAR, MAX_STAR, PITY, CASES, ODD_N, NEON_PRICE, NEON10_PRICE, REPEAT_FIT, CRAFT, CASE_SH, COLLECT, TICKET_PRICE, PACK5, JP0, JP_PITY, WHEEL, SLOT, SLOT_PAY, SLOT_TWO, SCRATCH, SCRATCH_MAX, EV_TASKS, EV_TASK_R, EV_SHOP, gunById, gunDmg, rollCase, rollNeon10, rollSale, salePrice, rollWheel, rollSlot, slotStakes, scratchPrice, rollScratch, eventOf, trackOf, battleTokens, levelGems, streetPrice, nice, dayOffers, weekOffer, weekOf, weekLeft, pic } from './shop.js';
+import { GUNS, RAR, MAX_STAR, CASES, ODD_N, NEON_PRICE, NEON10_PRICE, ROYAL_PRICE, casePrice, rollParty, REPEAT_FIT, CRAFT, CASE_SH, COLLECT, TICKET_PRICE, PACK5, JP0, JP_PITY, WHEEL, SLOT, SLOT_PAY, SLOT_TWO, ZS, ZM, ZS_PAY, ZS_LINES, ZS_FREE, ZS_MORE, ZS_MUL, rollZs, SCRATCH, SCRATCH_MAX, EV_TASKS, EV_TASK_R, EV_SHOP, NY_OLD, gunById, gunDmg, rollCase, rollNeon10, rollSale, salePrice, rollWheel, rollSlot, slotStakes, scratchPrice, rollScratch, eventOf, trackOf, battleTokens, levelGems, streetPrice, nice, dayOffers, weekOffer, weekOf, weekLeft, pic } from './shop.js';
 import { FITS, fitById, applyFit } from './skins.js';
 
 export const SHOP_TABS = ['shop', 'event', 'casino', 'cases', 'fits', 'guns'];
@@ -13,13 +13,13 @@ const plural = (n, a, b, c) => { const q = n % 100, w = n % 10; return q > 10 &&
 const days = (n) => (n === 1 ? 'последний день' : 'ещё ' + n + ' ' + plural(n, 'день', 'дня', 'дней'));
 
 // новые поля сохранения и их проверка (старые сохранения просто получают значения по умолчанию)
-export const shopDef = () => ({ sh: 0, tk: 0, fits: [], fit: 'classic', coll: [], cas: { d: '', w: 0, s: 0, f: 0, jp: JP0, jn: 0 }, ev: { k: '', id: '', tot: 0, bal: 0, got: [], buy: {}, d: '', f: 0, c: 0, s: 0, tg: [] } });
+export const shopDef = () => ({ sh: 0, tk: 0, fits: [], fit: 'classic', coll: [], cas: { d: '', w: 0, s: 0, f: 0, jp: JP0, jn: 0, b1: 0, b2: 0 }, ev: { k: '', id: '', tot: 0, bal: 0, got: [], buy: {}, d: '', f: 0, c: 0, s: 0, tg: [], v: 0 } });
 export function shopNorm(s, j) {
   const num = (v) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.floor(v)) : 0), str = (v) => (typeof v === 'string' ? v : '');
   s.sh = num(j.sh); s.tk = num(j.tk); if (Array.isArray(j.fits)) s.fits = FITS.filter((f) => f.id !== 'classic' && j.fits.includes(f.id)).map((f) => f.id);
   if (s.fits.includes(j.fit)) s.fit = j.fit; if (Array.isArray(j.coll)) s.coll = COLLECT.map((c) => c.n).filter((n) => j.coll.includes(n));
-  if (j.cas && typeof j.cas === 'object') s.cas = { d: str(j.cas.d), w: num(j.cas.w), s: num(j.cas.s), f: num(j.cas.f), jp: Math.max(JP0, num(j.cas.jp)), jn: Math.min(JP_PITY - 1, num(j.cas.jn)) };
-  const e = j.ev; if (e && typeof e === 'object') { s.ev = { k: str(e.k), id: str(e.id), tot: num(e.tot), bal: num(e.bal), got: Array.isArray(e.got) ? e.got.map(num) : [], buy: {}, d: str(e.d), f: num(e.f), c: num(e.c), s: num(e.s), tg: Array.isArray(e.tg) ? e.tg.map(String) : [] }; for (const q of EV_SHOP) if (e.buy && e.buy[q.id]) s.ev.buy[q.id] = num(e.buy[q.id]); }
+  if (j.cas && typeof j.cas === 'object') s.cas = { d: str(j.cas.d), w: num(j.cas.w), s: num(j.cas.s), f: num(j.cas.f), jp: Math.max(JP0, num(j.cas.jp)), jn: Math.min(JP_PITY - 1, num(j.cas.jn)), b1: num(j.cas.b1), b2: num(j.cas.b2) }; // b1, b2 — лучшие выигрыши на автоматах, во сколько раз больше ставки
+  const e = j.ev; if (e && typeof e === 'object') { s.ev = { k: str(e.k), id: str(e.id), tot: num(e.tot), bal: num(e.bal), got: Array.isArray(e.got) ? e.got.map(num) : [], buy: {}, d: str(e.d), f: num(e.f), c: num(e.c), s: num(e.s), tg: Array.isArray(e.tg) ? e.tg.map(String) : [], v: num(e.v) }; for (const q of EV_SHOP) if (e.buy && e.buy[q.id]) s.ev.buy[q.id] = num(e.buy[q.id]); }
 }
 
 export function initShop(A) {
@@ -38,8 +38,10 @@ export function initShop(A) {
   function ev() {
     const E = evNow(), e = S().ev;
     if (e.k !== E.key) { // событие сменилось: заработанное, но не забранное, не пропадает
-      if (e.k) { const old = trackOf({ big: e.id === 'ny', fit: '' }); let n = 0; old.forEach((r, i) => { if (e.tot >= r.at && !e.got.includes(i) && (r.t !== 'fit' || e.id)) { if (r.t === 'fit') r.id = (FITS.find((f) => f.how.ev === e.id) || {}).id; if (r.t !== 'fit' || r.id) { give(r); n++; } } }); if (n) setTimeout(() => { A.save(); A.refresh(); msg('Награды прошлого события зачислены: ' + n); }, 600); }
-      S().ev = { ...shopDef().ev, k: E.key, id: E.id };
+      if (e.k) { const old = trackOf({ big: e.id === 'ny', fit: '' }); let n = 0; old.forEach((r, i) => { if (e.tot >= (!e.v && e.id === 'ny' ? NY_OLD[i] : r.at) && !e.got.includes(i) && (r.t !== 'fit' || e.id)) { if (r.t === 'fit') r.id = (FITS.find((f) => f.how.ev === e.id) || {}).id; if (r.t !== 'fit' || r.id) { give(r); n++; } } }); if (n) setTimeout(() => { A.save(); A.refresh(); msg('Награды прошлого события зачислены: ' + n); }, 600); }
+      S().ev = { ...shopDef().ev, k: E.key, id: E.id, v: 1 };
+    } else if (!e.v) { // праздничный путь стал длиннее: что уже набрано по-старому, но не забрано, зачисляем
+      e.v = 1; if (e.id === 'ny') { const tr = trackOf(E); let n = 0; NY_OLD.forEach((at, i) => { if (e.tot >= at && !e.got.includes(i)) { e.got.push(i); give(tr[i]); n++; } }); if (n) setTimeout(() => { A.save(); A.refresh(); msg('Награды, которые ты уже заработал, зачислены: ' + n); }, 600); }
     }
     const x = S().ev, d = A.todayStr(); if (x.d !== d) { x.d = d; x.f = x.c = x.s = 0; x.tg = []; } return x;
   }
@@ -65,6 +67,7 @@ export function initShop(A) {
     s.guns[id] = had + 1; if (!had && !s.gun) { s.gun = id; A.gunChanged(); } return { id, had };
   }
   function take(o) { const s = S(); s.pity = o.pity; s.coins += o.coins || 0; s.gems += o.gems || 0; if (o.gun) o.res = giveGun(o.gun); o.sh = CASE_SH[o.kind]; s.sh += o.sh; return o; }
+  function takeParty(o) { for (const q of o.multi) if (q.gun) q.res = giveGun(q.gun); else give(q); o.sh = CASE_SH.party; S().sh += o.sh; return o; }
   function give(it) { // выдаёт награду и возвращает то, что показать
     const s = S(), n = it.k ? nice(it.k * mul()) : it.n || 0;
     if (it.t === 'coins') s.coins += n; else if (it.t === 'gems') s.gems += n; else if (it.t === 'sh') s.sh += n; else if (it.t === 'tk') s.tk += n;
@@ -85,7 +88,7 @@ export function initShop(A) {
 
   // ---------------------------------------------------------------- Окно награды: кейс трясётся, светится цветом редкости, вспышка
   let caseT = [], O = null, open = false;
-  const colOf = (o) => (o.gun ? RAR[gunById(o.gun).r].c : o.it ? (o.it.t === 'fit' ? RAR[fitById(o.it.id).r].c : o.it.t === 'coins' ? '#ffc52e' : o.it.t === 'sh' ? '#3ddc84' : o.it.t === 'tk' ? '#ff6ad0' : '#5fe0ff') : o.list ? RAR[best(o.list)].c : o.gems ? '#5fe0ff' : '#ffc52e');
+  const colOf = (o) => (o.multi ? (o.multi.some((q) => q.gun) ? RAR[best(o.multi.filter((q) => q.gun))].c : '#ff5ab4') : o.gun ? RAR[gunById(o.gun).r].c : o.it ? (o.it.t === 'fit' ? RAR[fitById(o.it.id).r].c : o.it.t === 'coins' ? '#ffc52e' : o.it.t === 'sh' ? '#3ddc84' : o.it.t === 'tk' ? '#ff6ad0' : '#5fe0ff') : o.list ? RAR[best(o.list)].c : o.gems ? '#5fe0ff' : '#ffc52e');
   const ORDER = ['rare', 'epic', 'legend', 'mythic'], best = (l) => l.map((x) => gunById(x.gun).r).sort((a, b) => ORDER.indexOf(b) - ORDER.indexOf(a))[0];
   function showCase(o) {
     O = o; open = false; caseT.forEach(clearTimeout); caseT = []; const box = $('caseBox'), direct = o.kind === 'buy' || o.kind === 'item';
@@ -103,15 +106,18 @@ export function initShop(A) {
       h = '<div class="cName">10 кейсов</div><div class="ten">' + o.list.map((x, i) => { const w = gunById(x.gun); return `<div style="--rc:${RAR[w.r].c};animation-delay:${i * 90}ms"><img src="${pic(w.id)}" alt=""><b>${w.n}</b><small class="sys">${!x.res.had ? 'НОВАЯ' : x.res.back ? '+' + x.res.back + ' 💎' : '+1 ⭐'}</small></div>`; }).join('') + `</div><div class="cTxt sys">и ещё +${o.sh} 🧩 деталей</div>`;
       btn = `<button class="buy" data-case="ten">ЕЩЁ 10 · 💎 ${NEON10_PRICE}</button>`;
       o.list.forEach((x, i) => caseT.push(setTimeout(() => tone(520 + i * 60, 0.08, 'triangle', 0.06), i * 90)));
+    } else if (o.multi) { // хлопушка: три приза в ряд
+      h = '<div class="cName">ТРИ ПРИЗА!</div><div class="ten tri">' + o.multi.map((x, i) => { const w = x.gun && gunById(x.gun); return `<div style="--rc:${w ? RAR[w.r].c : colOf({ it: x })};animation-delay:${i * 260}ms">${w ? `<img src="${pic(w.id)}" alt=""><b>${w.n}</b><small class="sys">${!x.res.had ? 'НОВАЯ' : x.res.back ? '+' + x.res.back + ' 💎' : '+1 ⭐'}</small>` : `<span>${ICON[x.t]}</span><b>+${fmt(x.n)}</b><small class="sys">${{ coins: 'монеты', gems: 'кристаллы', sh: 'детали', tk: 'билет' }[x.t]}</small>`}</div>`; }).join('') + `</div><div class="cTxt sys">и ещё +${o.sh} 🧩</div>`;
+      top = true; o.multi.forEach((x, i) => caseT.push(setTimeout(() => { tone(620 + i * 160, 0.12, 'triangle', 0.08); haptic('light'); }, i * 260)));
     } else if (o.gun) {
       const w = gunById(o.gun), R = RAR[w.r], n = s.guns[o.gun] || 1; top = w.r === 'legend' || w.r === 'mythic';
-      h = `<div class="cRar">${R.n}${o.sure ? ' · гарантия' : ''}</div><img src="${pic(o.gun)}" alt=""><div class="cName">${w.i} ${w.n}</div><div class="gst">${stars(n)}</div><div class="cTxt sys">${w.t(w.v(n))}</div><div class="cNew">${!o.res.had ? 'НОВАЯ ПУШКА!' : o.res.back ? 'Уже 5 звёзд: +' + o.res.back + ' 💎' : 'ПОВТОР: +1 ⭐, пушка сильнее'}</div>${o.sh ? `<div class="cTxt sys">и ещё +${o.sh} 🧩</div>` : ''}`;
+      h = `<div class="cRar">${R.n}</div><img src="${pic(o.gun)}" alt=""><div class="cName">${w.i} ${w.n}</div><div class="gst">${stars(n)}</div><div class="cTxt sys">${w.t(w.v(n))}</div><div class="cNew">${!o.res.had ? 'НОВАЯ ПУШКА!' : o.res.back ? 'Уже 5 звёзд: +' + o.res.back + ' 💎' : 'ПОВТОР: +1 ⭐, пушка сильнее'}</div>${o.sh ? `<div class="cTxt sys">и ещё +${o.sh} 🧩</div>` : ''}`;
       if (s.gun !== o.gun) btn = '<button class="buy pick" data-case="wear">НАДЕТЬ</button>';
     } else if (o.it && o.it.t === 'fit') {
       const f = fitById(o.it.id); top = true; const url = fitPic(f.id);
       h = `<div class="cRar">${RARM[f.r]} образ</div><img class="fp" data-fp="${f.id}" src="${url || BLANK}" alt=""><div class="cName">${f.i} ${f.n}</div><div class="cTxt sys">${f.t}</div><div class="cNew">${o.bank ? 'И БАНК: +' + o.bank + ' 💎' : 'НОВЫЙ ОБРАЗ, уже надет!'}</div>`;
     } else { const it = o.it || (o.gems ? { t: 'gems', n: o.gems } : { t: 'coins', n: o.coins }); top = !!o.bank; h = `${o.bank ? '<div class="cRar">БАНК СОРВАН!</div>' : ''}<div class="cBig">${ICON[it.t]}</div><div class="cName">+${fmt(it.n)}</div><div class="cTxt sys">${NAME[it.t]}${it.dup ? ' вместо повторного образа' : ''}</div>${o.sh ? `<div class="cTxt sys">и ещё +${o.sh} 🧩</div>` : ''}`; }
-    if (!o.free && (o.kind === 'street' || o.kind === 'neon')) btn += `<button class="buy" data-case="more">ЕЩЁ · ${price(o.kind === 'neon' ? { gems: NEON_PRICE } : { coins: streetPrice(mul()) })}</button>`;
+    if (!o.free && CASES[o.kind]) btn += `<button class="buy" data-case="more">ЕЩЁ · ${price(casePrice(o.kind, mul()))}</button>`;
     box.style.setProperty('--rc', colOf(o)); box.className = 'overlay open' + (top ? ' top' : ''); $('caseTap').classList.add('hidden');
     $('caseCard').innerHTML = h + '<div class="cBtns">' + btn + '<button class="buy grey" data-case="ok">ЗАБРАТЬ</button></div>'; $('caseCard').classList.remove('hidden');
     if (top) { sfx.win(); sfx.boom(); haptic('heavy'); confetti(); } else { sfx.crate(); sfx.lvl(); haptic('ok'); }
@@ -126,8 +132,8 @@ export function initShop(A) {
   // ---------------------------------------------------------------- Покупки
   function openCase(kind, sale) {
     const q = shopState(); if (sale && (!q.sale || q.got.includes('sale'))) return;
-    if (!pay(kind === 'street' ? { coins: streetPrice(mul()) } : { gems: sale ? salePrice(q.sale) : NEON_PRICE })) return; if (sale) q.got.push('sale');
-    const o = take(rollCase(kind, S().pity, mul())); done(); showCase(o);
+    if (!pay(sale ? { gems: salePrice(q.sale) } : casePrice(kind, mul()))) return; if (sale) q.got.push('sale');
+    const o = kind === 'party' ? takeParty(rollParty(mul())) : take(rollCase(kind, S().pity, mul())); done(); showCase(o);
   }
   function openTen() { if (!pay({ gems: NEON10_PRICE })) return; const list = rollNeon10(S().pity, mul()).map((o) => take(o)); done(); showCase({ kind: 'ten', list, sh: list.length * CASE_SH.neon }); }
   let cards = null; // что было под остальными картами (только показать)
@@ -188,8 +194,7 @@ export function initShop(A) {
       ${plate(got('fit') || own, 'data-offer="fit"', RAR[f.r].c, `<em class="red">−25%</em>${fpImg(f.id)}<div><b>${f.i} ${f.n}</b><small class="sys">Образ дня</small></div>`, got('fit') || own ? '<div class="sBuy got">УЖЕ ТВОЙ</div>' : btnOf(o.fit))}
       ${plate(got('bag'), 'data-offer="bag"', '#ffc52e', `<div class="sBig">💰</div><div><b>Мешок монет</b><small class="sys">${fmt(o.bag.coins)} монет</small></div>`, got('bag') ? DONE : btnOf({ gems: o.bag.gems }))}
       ${plate(got('pack'), 'data-offer="pack"', '#ff6ad0', `<div class="sBig">🎟️</div><div><b>${o.pack.tk} билета</b><small class="sys">На колесо удачи, вместо ${o.pack.tk * TICKET_PRICE} 💎</small></div>`, got('pack') ? DONE : btnOf({ gems: o.pack.gems }))}</div>
-      <div class="sHead"><span>👑 Пушка недели</span><small class="sys">⏳ ${days(wd)}</small></div>${gun('week', 'wide')}
-      <div class="tip sys" style="margin-top:14px">Всё покупается за игровую валюту. 💎 дают за первое прохождение уровня (${levelGems(1)}, за главного босса ${levelGems(5)}), задания, событие и ежедневную награду. Цены и награды в монетах растут вместе с твоими уровнями.</div>`;
+      <div class="sHead"><span>👑 Пушка недели</span><small class="sys">⏳ ${days(wd)}</small></div>${gun('week', 'wide')}`;
   }
   function leftTxt() { const n = new Date(), e = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), m = Math.max(1, Math.ceil((e - n) / 6e4)); return m >= 60 ? Math.floor(m / 60) + ' ч ' + (m % 60) + ' мин' : m + ' мин'; }
 
@@ -205,20 +210,78 @@ export function initShop(A) {
 
   // ---------------------------------------------------------------- Казино
   let sub = 'wheel', busy = false, wAng = 0, stake = 0, slotLast = [5, 5, 5], slotTxt = '', dbl = null, scr = null, onLeave = null;
+  let zG = [0, 4, 1, 2, 5, 3, 7, 6, 0, 3, 5, 1, 1, 4, 2], zHit = [], zTxt = '', odd = false, hintN = 0;
+  // ---- надписи под автоматами: только правда, из правил и из сохранения игрока
+  function hints() {
+    const c = cas();
+    if (sub === 'wheel') return ['Каждый день одно вращение бесплатно', 'Поймай 🏆 и забери весь банк', 'Каждое вращение добавляет в банк 1 💎'];
+    if (sub === 'slot') return ['Две 🍒 в любых местах удваивают ставку', `Три семёрки дают ×${SLOT_PAY[5]}`, 'После выигрыша можно рискнуть и удвоить', c.b1 ? `🏆 Твой рекорд здесь: ×${c.b1}` : 'Поставь свой первый рекорд'];
+    if (sub === 'zs') return [`Три 🌕 где угодно: ${ZS_FREE} бесплатных вращений`, '🎀 Полинки заменяет любую картинку, кроме 🌕', `В бонусе все выигрыши ×${ZS_MUL}`, c.b2 ? `🏆 Твой рекорд здесь: ×${c.b2}` : 'Поставь свой первый рекорд'];
+    const n = Math.max(0, SCRATCH_MAX - c.s); return ['Каждый день одна карта бесплатно', 'Три 👑 дают 25 кристаллов', `Сегодня осталось карт за монеты: ${n}`];
+  }
+  const hintBox = () => { const a = hints(); return `<div class="casHint" id="casHint">${a[hintN % a.length]}</div>`; };
+  setInterval(() => { const e = $('casHint'); if (!e || !e.offsetParent) return; const a = hints(); hintN++; e.textContent = a[hintN % a.length]; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }, 4200);
+  function oddsBox() { // проценты не лезут в глаза, но открываются одним нажатием
+    const b = `<button class="oddBtn sys" data-odds="1">${odd ? 'Скрыть шансы' : 'ⓘ Шансы'}</button>`; if (!odd) return b;
+    const list = sub === 'wheel' ? wheelOdds() : sub === 'slot' ? SLOT.map((q) => `<span>${q[0]} ${q[1]}%</span>`).join('') : sub === 'zs' ? ZS.map((q) => `<span>${q[0]} ${q[1]}%</span>`).join('') : SCRATCH.map((q, i) => `<span>${i ? q.i + ' ' + scrName(i) : 'пусто'}: <b>${q.p}%</b></span>`).join('');
+    return b + `<div class="oddL sys">${list}</div>`;
+  }
+  const zMul = (v) => '×' + String(v / 10).replace('.', ',');
+  const zCell = (v, on) => `<span class="${on ? 'hit' : ''}">${ZS[v][0]}</span>`;
+  const zOn = (hits) => { const m = new Set(); for (const h of hits) for (let c = 0; c < h.n; c++) m.add(c * 3 + ZS_LINES[h.l][c]); return m; };
+  const zSvg = (hits) => hits.map((h, i) => `<polyline points="${ZS_LINES[h.l].slice(0, h.n).map((r, c) => (c * 20 + 10) + ',' + (r * 20 + 10)).join(' ')}" style="stroke:${['#ffe14a', '#5ad1ff', '#ff6ad0', '#8dff6a', '#ff9a3a'][i % 5]}"/>`).join('');
+  function zsHTML() {
+    const st = slotStakes(mul()), s = S(), on = zOn(zHit);
+    return `<div class="casBox slot zs"><div class="jpot"><small class="sys">ПЯТЬ 👑 НА ЛИНИИ</small><b>🪙 ${fmt((ZS_PAY[5][2] / 10) * st[stake])}</b></div><div class="bulbs">${'<i></i>'.repeat(9)}</div>
+      <div class="zreels" id="zR">${[0, 1, 2, 3, 4].map((c) => `<div class="zr"><div class="zst">${[0, 1, 2].map((r) => zCell(zG[c * 3 + r], on.has(c * 3 + r))).join('')}</div></div>`).join('')}<svg id="zSvg" viewBox="0 0 100 60" preserveAspectRatio="none">${zSvg(zHit)}</svg></div><div class="slotTx" id="slotTx">${zTxt || 'Собери три подряд слева направо'}</div>
+      <div class="stk">${st.map((v, i) => `<button class="${i === stake ? 'on' : ''}" data-stake="${i}">🪙 ${fmt(v)}</button>`).join('')}</div><button class="bigBtn ${s.coins >= st[stake] ? '' : 'off'}" id="zBtn" data-zs="1">КРУТИТЬ · 🪙 ${fmt(st[stake])}</button></div>${hintBox()}
+      <div class="oddT">Что сколько даёт: 3, 4 и 5 подряд</div><div class="payZ sys">${ZS_PAY.map((p, i) => [p, i]).reverse().map(([p, i]) => `<div><i>${ZS[i][0]}</i>${p.map((v) => `<b>${zMul(v)}</b>`).join('')}</div>`).join('')}</div><div class="payX sys"><div><i>🎀</i>заменяет любую картинку, кроме 🌕</div><div><i>🌕🌕🌕</i>${ZS_FREE} вращений бесплатно, всё ×${ZS_MUL}</div></div>${oddsBox()}`;
+  }
+  function spinZs() {
+    if (busy) return; const st = slotStakes(mul())[stake], s = S(), c = cas(); if (!pay({ coins: st })) return;
+    const o = rollZs(), win = Math.round(o.x * st), N = o.spins.length; s.coins += win; c.b2 = Math.max(c.b2 || 0, Math.floor(o.x)); A.save(); busy = true; A.wallet(win);
+    const box = document.querySelector('.casBox.zs'), tx = $('slotTx'), svg = $('zSvg'), btn = $('zBtn'), cols = [...document.querySelectorAll('.zst')]; let cur = zG, fin = false, sum = 0; const T = [], at = (ms, f) => T.push(setTimeout(() => { if (!fin) f(); }, ms));
+    document.querySelectorAll('[data-zs],[data-stake]').forEach((b) => b.classList.add('off')); if (box) box.classList.remove('won');
+    const end = () => {
+      if (fin) return; fin = true; T.forEach(clearTimeout); busy = false; onLeave = null; const q = o.spins[N - 1]; zG = q.g; zHit = q.hits;
+      const big = o.x >= 100 ? 'КУШ!' : o.x >= 30 ? 'МЕГАВЫИГРЫШ!' : o.x >= 10 ? 'КРУПНЫЙ ВЫИГРЫШ!' : N > 1 ? 'Бонус принёс' : 'Выигрыш', plus = win > st;
+      zTxt = !win ? (N > 1 ? 'Бонус пустой, бывает' : 'Мимо') : plus ? `${big} <b>🪙 ${fmt(win)}</b>` : `Вернулось <b>🪙 ${fmt(win)}</b>`; // меньше ставки — это не выигрыш, не празднуем
+      if (plus) { o.x >= 10 ? sfx.win() : sfx.lvl(); haptic(o.x >= 10 ? 'heavy' : 'ok'); } A.refresh();
+      const m = document.querySelector('.casBox.zs'); if (m && plus) m.classList.add('won'); if (o.x >= 30) { showCase({ kind: 'item', it: { t: 'coins', n: win } }); confetti(); }
+    };
+    onLeave = end;
+    const play = (i) => {
+      const q = o.spins[i], free = i > 0, moons = [0, 1, 2, 3, 4].map((k) => q.g.slice(k * 3, k * 3 + 3).filter((v) => v === ZM).length); let t = free ? 0.45 : 0.7, seen = 0; svg.innerHTML = '';
+      tx.innerHTML = free ? `🌕 Осталось: <b>${q.left - (q.more || 0)}</b> · собрано <b>🪙 ${fmt(Math.round(sum * st))}</b>` : 'Крутим…';
+      cols.forEach((el, k) => {
+        if (k) t += (free ? 0.13 : 0.22) + (seen >= 2 ? 0.55 : 0); const wait = seen >= 2, dur = t, n = Math.round(dur * 13), H = el.parentNode.clientHeight / 3, stop = moons[k]; seen += moons[k];
+        el.innerHTML = [...cur.slice(k * 3, k * 3 + 3), ...Array.from({ length: n }, () => Math.floor(Math.random() * 8)), ...q.g.slice(k * 3, k * 3 + 3)].map((v) => zCell(v)).join('');
+        el.style.transition = 'none'; el.style.transform = 'translateY(0)'; void el.offsetWidth; el.style.transition = `transform ${dur}s cubic-bezier(.2,.7,.25,1.02)`; el.style.transform = `translateY(${-(n + 3) * H}px)`; el.parentNode.classList.toggle('hot', wait);
+        at(dur * 1000 - 40, () => { el.parentNode.classList.remove('hot'); tone(stop ? 880 : 260 + k * 60, stop ? 0.2 : 0.07, stop ? 'triangle' : 'square', 0.07); if (!stop) noise(0.04, 0.06, 900, 1); haptic('light'); });
+      });
+      at(t * 1000 + 90, () => {
+        cur = q.g; sum += q.x; const on = zOn(q.hits); cols.forEach((el, k) => { el.style.transition = 'none'; el.style.transform = ''; el.innerHTML = [0, 1, 2].map((r) => zCell(q.g[k * 3 + r], on.has(k * 3 + r) || (q.moon && q.g[k * 3 + r] === ZM))).join(''); }); svg.innerHTML = zSvg(q.hits);
+        if (N === 1) { end(); return; }
+        if (!i) { box.classList.add('free'); tx.innerHTML = `<b>🌕 БОНУС! ${ZS_FREE} бесплатных вращений</b>`; sfx.win(); haptic('heavy'); if (btn) { btn.dataset.zs = ''; btn.dataset.zskip = '1'; btn.classList.remove('off'); btn.textContent = 'СРАЗУ К ИТОГУ'; } at(1700, () => play(1)); return; }
+        if (q.x) { sfx.coin(); tx.innerHTML = `+<b>🪙 ${fmt(Math.round(q.x * st))}</b>${q.more ? ' и ещё вращений: ' + q.more : ''}`; } else if (q.more) { sfx.lvl(); tx.innerHTML = `<b>🌕 Ещё вращений: ${q.more}</b>`; }
+        at(q.x || q.more ? 850 : 260, () => (i + 1 < N ? play(i + 1) : end()));
+      });
+    };
+    if (!cols.length || !tx || !svg) { end(); return; } play(0);
+  }
   function casinoHTML() {
-    const c = cas(), s = S(), t = (id, n) => `<button class="${sub === id ? 'on' : ''}" data-sub="${id}">${n}</button>`; let h = `<div class="cSub">${t('wheel', '🎡 Колесо')}${t('slot', '🎰 Автомат')}${t('scr', '🎫 Скретч')}</div>`;
+    const c = cas(), s = S(), t = (id, n) => `<button class="${sub === id ? 'on' : ''}" data-sub="${id}">${n}</button>`; let h = `<div class="cSub">${t('wheel', '🎡 Колесо')}${t('slot', '🍒 Фрукты')}${t('zs', '🧟 Куш')}${t('scr', '🎫 Скретч')}</div>`;
     if (sub === 'wheel') h += `<div class="casBox"><div class="jpot"><small class="sys">БАНК КОЛЕСА</small><b>💎 ${c.jp}</b><small class="sys">${hasFit('fortuna') ? 'растёт с каждым вращением' : '+ образ «Леди Фортуна»'}</small></div><div class="whl"><canvas id="whlC" width="640" height="640"></canvas><i class="ptr" id="whlP"></i></div>
-      <button class="bigBtn ${!c.w || s.tk ? '' : 'off'}" data-spin="1">${!c.w ? 'КРУТИТЬ БЕСПЛАТНО' : 'КРУТИТЬ · 🎟️ 1'}</button><div class="tks"><span class="sys">Билеты: <b>🎟️ ${s.tk}</b></span><button class="buy" data-tk="1">+1 · 💎 ${TICKET_PRICE}</button><button class="buy" data-tk="5">+5 · 💎 ${PACK5}</button></div></div>
-      <div class="oddT">Шансы. Ширина сектора на колесе точно такая же</div><div class="oddL sys">${wheelOdds()}</div><div class="tip sys">Один раз в день бесплатно. Банк растёт на 1 💎 за вращение и точно выпадет не позже чем через <b>${JP_PITY - c.jn}</b> ${plural(JP_PITY - c.jn, 'вращение', 'вращения', 'вращений')}.</div>`;
+      <button class="bigBtn ${!c.w || s.tk ? '' : 'off'}" data-spin="1">${!c.w ? 'КРУТИТЬ БЕСПЛАТНО' : 'КРУТИТЬ · 🎟️ 1'}</button><div class="tks"><span class="sys">Билеты: <b>🎟️ ${s.tk}</b></span><button class="buy" data-tk="1">+1 · 💎 ${TICKET_PRICE}</button><button class="buy" data-tk="5">+5 · 💎 ${PACK5}</button></div></div>${hintBox()}${oddsBox()}`;
+    else if (sub === 'zs') h += zsHTML();
     else if (sub === 'slot') { const st = slotStakes(mul());
-      h += `<div class="casBox slot"><div class="bulbs">${'<i></i>'.repeat(9)}</div><div class="reels">${slotLast.map((v) => `<div class="reel"><div class="strip"><span>${SLOT[v][0]}</span></div></div>`).join('')}</div><div class="slotTx" id="slotTx">${slotTxt || 'Три одинаковых — выигрыш'}</div>${dbl ? `<div class="dbl"><small class="sys">Удвоить? Угадай цвет карты, шанс 50 на 50</small><div><button data-dbl="r">🔴 Красное</button><button data-dbl="b">⚫ Чёрное</button><button class="ok" data-dbl="0">Забрать</button></div></div>` : ''}
-      <div class="stk">${st.map((v, i) => `<button class="${i === stake ? 'on' : ''}" data-stake="${i}">🪙 ${fmt(v)}</button>`).join('')}</div><button class="bigBtn ${s.coins >= st[stake] ? '' : 'off'}" data-slot="1">КРУТИТЬ · 🪙 ${fmt(st[stake])}</button></div>
-      <div class="oddT">Выплаты: во сколько раз больше ставки</div><div class="payT sys">${SLOT.map((q, i) => `<span><i>${q[0]}${q[0]}${q[0]}</i><b>×${SLOT_PAY[i]}</b></span>`).join('')}<span><i>🍒🍒</i><b>×${SLOT_TWO}</b></span></div><div class="oddT">Как часто символ выпадает на барабане</div><div class="oddL sys">${SLOT.map((q) => `<span>${q[0]} ${q[1]}%</span>`).join('')}</div><div class="tip sys">Честно: автомат в среднем возвращает 93% поставленных монет, выигрывает примерно каждое пятое вращение. Это развлечение, а не способ заработать.</div>`; }
+      h += `<div class="casBox slot"><div class="jpot"><small class="sys">КУШ ЗА ТРИ СЕМЁРКИ</small><b>🪙 ${fmt(SLOT_PAY[5] * st[stake])}</b></div><div class="bulbs">${'<i></i>'.repeat(9)}</div><div class="reels">${slotLast.map((v) => `<div class="reel"><div class="strip"><span>${SLOT[v][0]}</span></div></div>`).join('')}</div><div class="slotTx" id="slotTx">${slotTxt || 'Три одинаковых — выигрыш'}</div>${dbl ? `<div class="dbl"><small class="sys">Удвоить? Угадай цвет карты</small><div><button data-dbl="r">🔴 Красное</button><button data-dbl="b">⚫ Чёрное</button><button class="ok" data-dbl="0">Забрать</button></div></div>` : ''}
+      <div class="stk">${st.map((v, i) => `<button class="${i === stake ? 'on' : ''}" data-stake="${i}">🪙 ${fmt(v)}</button>`).join('')}</div><button class="bigBtn ${s.coins >= st[stake] ? '' : 'off'}" data-slot="1">КРУТИТЬ · 🪙 ${fmt(st[stake])}</button></div>${hintBox()}
+      <div class="oddT">Во сколько раз больше ставки</div><div class="payT sys">${SLOT.map((q, i) => `<span><i>${q[0]}${q[0]}${q[0]}</i><b>×${SLOT_PAY[i]}</b></span>`).reverse().join('')}<span><i>🍒🍒</i><b>×${SLOT_TWO}</b></span></div>${oddsBox()}`; }
     else { const left = SCRATCH_MAX - c.s, pr = scratchPrice(mul());
       h += `<div class="casBox scr"><div class="scrB">${(scr ? scr.cells : [1, 4, 3, 5, 6, 1, 3, 2, 4]).map((v) => `<div class="${scr && scr.done && scr.w === v ? 'win' : ''}">${SCRATCH[v].i}</div>`).join('')}<canvas id="scrC" class="${scr && scr.done ? 'hidden' : ''}" width="540" height="540"></canvas></div><div class="slotTx">${!scr ? 'Найди три одинаковых' : scr.done ? (scr.w ? 'Есть! ' + scrName(scr.w) : 'Мимо. Повезёт в следующий раз') : 'Сотри пальцем'}</div>
-      ${scr && !scr.done ? '<button class="bigBtn" data-scrall="1">СТЕРЕТЬ ВСЁ</button>' : !c.f ? '<button class="bigBtn" data-scr="1">КАРТА БЕСПЛАТНО</button>' : left > 0 ? `<button class="bigBtn ${s.coins >= pr ? '' : 'off'}" data-scr="1">ЕЩЁ КАРТА · 🪙 ${fmt(pr)}</button>` : '<button class="bigBtn off" data-scr="1">НА СЕГОДНЯ ВСЁ</button>'}</div>
-      <div class="oddT">Шансы</div><div class="oddL sys">${SCRATCH.map((q, i) => `<span>${i ? q.i + ' ' + scrName(i) : 'пусто'} — <b>${q.p}%</b></span>`).join('')}</div><div class="tip sys">Первая карта в день бесплатно, потом ещё до ${SCRATCH_MAX} за монеты. Осталось сегодня: ${Math.max(0, left)}.</div>`; }
-    return h + '<div class="tip sys">Казино работает только на игровой валюте. Настоящих денег здесь нет, вывести ничего нельзя.</div>';
+      ${scr && !scr.done ? '<button class="bigBtn" data-scrall="1">СТЕРЕТЬ ВСЁ</button>' : !c.f ? '<button class="bigBtn" data-scr="1">КАРТА БЕСПЛАТНО</button>' : left > 0 ? `<button class="bigBtn ${s.coins >= pr ? '' : 'off'}" data-scr="1">ЕЩЁ КАРТА · 🪙 ${fmt(pr)}</button>` : '<button class="bigBtn off" data-scr="1">НА СЕГОДНЯ ВСЁ</button>'}</div>${hintBox()}${oddsBox()}`; }
+    return h;
   }
   const scrName = (i) => { const q = SCRATCH[i]; return q.t === 'coins' ? fmt(Math.round(q.k * scratchPrice(mul()))) + ' монет' : q.n + ' ' + (q.t === 'gems' ? plural(q.n, 'кристалл', 'кристалла', 'кристаллов') : q.t === 'sh' ? plural(q.n, 'деталь', 'детали', 'деталей') : 'билет'); };
   function wheelOdds() { const m = new Map(); for (const q of WHEEL) { const k = q.t + (q.k || q.n || ''); const o = m.get(k) || { q, p: 0 }; o.p += q.p; m.set(k, o); } return [...m.values()].sort((a, b) => b.p - a.p).map(({ q, p }) => `<span>${q.t === 'street' || q.t === 'neon' ? '📦 ' + (q.t === 'street' ? 'уличный' : 'неоновый') : ICON[q.t] + ' ' + (q.t === 'jp' ? 'банк' : amt(q).replace('+', ''))} — <b>${p}%</b></span>`).join(''); }
@@ -247,7 +310,7 @@ export function initShop(A) {
   }
   function buyTk(n) { if (busy || !pay({ gems: n === 5 ? PACK5 : TICKET_PRICE })) return; S().tk += n; sfx.buy(); haptic('ok'); done(); }
   function spinSlot() {
-    if (busy) return; const st = slotStakes(mul())[stake], s = S(); if (!pay({ coins: st })) return; dbl = null; const o = rollSlot(), win = Math.round(o.x * st); s.coins += win; A.save(); busy = true;
+    if (busy) return; const st = slotStakes(mul())[stake], s = S(); if (!pay({ coins: st })) return; dbl = null; const o = rollSlot(), win = Math.round(o.x * st); s.coins += win; cas().b1 = Math.max(cas().b1 || 0, o.x); A.save(); busy = true;
     const reels = [...document.querySelectorAll('.reel .strip')], tx = $('slotTx'); if (tx) tx.textContent = 'Крутим…'; document.querySelectorAll('[data-slot],[data-dbl],[data-stake]').forEach((b) => b.classList.add('off')); A.wallet(win);
     let fin = false; const end = () => { if (fin) return; fin = true; busy = false; onLeave = null; slotLast = o.a; if (win) { slotTxt = `Выигрыш <b>🪙 ${fmt(win)}</b> (×${o.x})`; dbl = { sum: win, n: 0 }; o.x >= 30 ? sfx.win() : sfx.lvl(); haptic('ok'); if (o.x >= 30) { $('caseBox').className = 'overlay'; showCase({ kind: 'item', it: { t: 'coins', n: win } }); confetti(); } } else { slotTxt = 'Мимо'; } A.refresh(); const m = document.querySelector('.casBox.slot'); if (m && win) m.classList.add('won'); };
     onLeave = end; reels.forEach((el, i) => {
@@ -275,9 +338,11 @@ export function initShop(A) {
   // ---------------------------------------------------------------- Кейсы
   const oddsRow = (k) => '<div class="odds sys">' + Object.entries(CASES[k].odds).map(([id, v]) => `<span style="--rc:${RAR[id] ? RAR[id].c : id === 'gems' ? '#5fe0ff' : '#ffc52e'}"><b>${v}%</b>${ODD_N[id]}</span>`).join('') + '</div>';
   function casesHTML() {
-    const s = S(), sp = { coins: streetPrice(mul()) }, left = PITY - s.pity;
-    return `<div class="caseB" style="--rc:#ff5ad8"><img src="${pic('neon')}" alt=""><div class="caseI"><b>${CASES.neon.n}</b><small class="sys">Всегда пушка и +${CASE_SH.neon} 🧩. Легендарная или мифическая не позже чем через <u>${left}</u> ${plural(left, 'кейс', 'кейса', 'кейсов')}</small><div class="mbar pk"><i style="width:${(s.pity / PITY) * 100}%"></i></div></div><div class="two"><button data-open="neon"><span>Открыть 1</span><div class="sBuy ${s.gems >= NEON_PRICE ? '' : 'off'}">💎 ${NEON_PRICE}</div></button><button data-ten="1"><em>эпик точно</em><span>Открыть 10</span><div class="sBuy ${s.gems >= NEON10_PRICE ? '' : 'off'}">💎 ${NEON10_PRICE}</div></button></div>${oddsRow('neon')}</div>
-      <div class="caseB" style="--rc:#ffc52e"><img src="${pic('street')}" alt=""><div class="caseI"><b>${CASES.street.n}</b><small class="sys">Монеты, кристаллы, иногда пушка. И всегда +${CASE_SH.street} 🧩</small></div><div class="two"><button data-open="street"><span>Открыть</span><div class="sBuy ${canPay(sp) ? '' : 'off'}">${price(sp)}</div></button></div>${oddsRow('street')}</div>
+    const s = S(), sp = { coins: streetPrice(mul()) };
+    return `<div class="caseB" style="--rc:#ff5ad8"><img src="${pic('neon')}" alt=""><div class="caseI"><b>${CASES.neon.n}</b><small class="sys">Всегда пушка и +${CASE_SH.neon} 🧩. Может выпасть легендарная и даже мифическая</small></div><div class="two"><button data-open="neon"><span>Открыть 1</span><div class="sBuy ${s.gems >= NEON_PRICE ? '' : 'off'}">💎 ${NEON_PRICE}</div></button><button data-ten="1"><em>выгоднее</em><span>Открыть 10</span><div class="sBuy ${s.gems >= NEON10_PRICE ? '' : 'off'}">💎 ${NEON10_PRICE}</div></button></div></div>
+      <div class="caseB" style="--rc:#ff3a5e"><img src="${pic('royal')}" alt=""><div class="caseI"><b>${CASES.royal.n}</b><small class="sys">Только эпические, легендарные и мифические пушки. И +${CASE_SH.royal} 🧩</small></div><div class="two"><button data-open="royal"><span>Открыть</span><div class="sBuy ${s.gems >= ROYAL_PRICE ? '' : 'off'}">💎 ${ROYAL_PRICE}</div></button></div></div>
+      <div class="caseB" style="--rc:#33c7ff"><img src="${pic('party')}" alt=""><div class="caseI"><b>${CASES.party.n}</b><small class="sys">Три приза сразу: монеты, кристаллы, билеты, детали, а то и пушка. И +${CASE_SH.party} 🧩</small></div><div class="two"><button data-open="party"><span>Открыть</span><div class="sBuy ${canPay(casePrice('party', mul())) ? '' : 'off'}">${price(casePrice('party', mul()))}</div></button></div></div>
+      <div class="caseB" style="--rc:#ffc52e"><img src="${pic('street')}" alt=""><div class="caseI"><b>${CASES.street.n}</b><small class="sys">Монеты, кристаллы, иногда пушка. И всегда +${CASE_SH.street} 🧩</small></div><div class="two"><button data-open="street"><span>Открыть</span><div class="sBuy ${canPay(sp) ? '' : 'off'}">${price(sp)}</div></button></div></div>
       <div class="tip sys">Повтор пушки даёт звезду (до ${MAX_STAR}), и она становится сильнее. Если звёзд уже ${MAX_STAR}, вместо повтора будут кристаллы: ${['rare', 'epic', 'legend', 'mythic'].map((r) => RAR[r].back).join(', ')} по редкости. Из 🧩 деталей можно собрать ту пушку, какую хочешь: вкладка «Пушки».</div>`;
   }
 
@@ -318,16 +383,16 @@ export function initShop(A) {
   let fitX = 0;
   function leave() { lastP = ''; if (onLeave) { const f = onLeave; onLeave = null; f(); } dbl = null; slotTxt = ''; fitSel = ''; A.preview(''); }
   function click(b) { // true — нажатие обработано
-    const d = b.dataset; if (busy && !d.scrall) { if (!d.tab) return true; }
+    const d = b.dataset; if (busy && !d.scrall && !d.zskip) { if (!d.tab) return true; }
     if (d.tab) { if (onLeave) { const f = onLeave; onLeave = null; f(); } dbl = null; slotTxt = ''; A.open(d.tab); }
     else if (d.offer) buyOffer(d.offer); else if (d.open) openCase(d.open); else if (d.ten) openTen(); else if (d.sale) openCase('neon', true); else if (d.card) pickCard(+d.card);
     else if (d.wear) { sfx.buy(); haptic('light'); wearGun(d.wear); } else if (d.craft) craft(d.craft); else if (d.coll) claimColl(+d.coll);
     else if (d.step) { const e = ev(), r = trackOf(evNow())[+d.step]; if (e.got.includes(+d.step)) return true; e.tot >= r.at ? claimStep(+d.step) : no('Нужно ещё ' + (r.at - e.tot) + ' ' + evNow().tok); } else if (d.task) claimTask(d.task); else if (d.evbuy) buyEv(d.evbuy);
-    else if (d.sub) { if (onLeave) { const f = onLeave; onLeave = null; f(); } sub = d.sub; dbl = null; slotTxt = ''; sfx.click(); A.refresh(); } else if (d.spin) spinWheel(); else if (d.tk) buyTk(+d.tk); else if (d.slot) spinSlot(); else if (d.stake) { stake = +d.stake; dbl = null; slotTxt = ''; sfx.click(); A.refresh(); } else if (d.dbl) doDouble(d.dbl); else if (d.scr) buyScratch(); else if (d.scrall) endScratch();
+    else if (d.sub) { if (onLeave) { const f = onLeave; onLeave = null; f(); } sub = d.sub; dbl = null; slotTxt = zTxt = ''; zHit = []; odd = false; hintN = 0; sfx.click(); A.refresh(); } else if (d.odds) { odd = !odd; sfx.click(); A.refresh(); } else if (d.zskip) { if (onLeave) { const f = onLeave; onLeave = null; f(); } } else if (d.zs) spinZs(); else if (d.spin) spinWheel(); else if (d.tk) buyTk(+d.tk); else if (d.slot) spinSlot(); else if (d.stake) { stake = +d.stake; dbl = null; slotTxt = zTxt = ''; zHit = []; sfx.click(); A.refresh(); } else if (d.dbl) doDouble(d.dbl); else if (d.scr) buyScratch(); else if (d.scrall) endScratch();
     else if (d.fit) { fitSel = d.fit; sfx.click(); A.preview(fitSel); A.refresh(); } else if (d.fitwear) { S().fit = fitSel; A.fitChanged(); sfx.buy(); haptic('ok'); done(); } else if (d.fitbuy) buyFit();
     else return false; return true;
   }
   const wallet = (hold = 0) => `🪙 <b>${fmt(S().coins - hold)}</b> · 💎 <b>${fmt(S().gems)}</b> · 🎟️ <b>${S().tk}</b> · 🧩 <b>${S().sh}</b>`;
   setInterval(() => { if (busy || O) return; const p = A.panel(); if (p === 'shop' && $('shopLeft')) { if (S().shop.day !== A.todayStr()) A.refresh(); else $('shopLeft').textContent = leftTxt(); } }, 15000);
-  return { html, after, click, leave, dots, wallet, afterRun, msg, openCase, showCase, giveGun, give, evNow, ev, busy: () => busy, dbg: { fps, queue, spinWheel, spinSlot, buyScratch, endScratch, setSub: (v) => { sub = v; }, scr: () => scr, openTen, closeCase, shopState, cas, get dbl() { return dbl; }, doDouble, setEv: (d) => { evD = today(); evC = eventOf(d); } } };
+  return { html, after, click, leave, dots, wallet, afterRun, msg, openCase, showCase, giveGun, give, evNow, ev, busy: () => busy, dbg: { fps, queue, spinWheel, spinSlot, spinZs, rollZs, buyScratch, endScratch, setSub: (v) => { sub = v; }, scr: () => scr, openTen, closeCase, shopState, cas, get dbl() { return dbl; }, doDouble, setEv: (d) => { evD = today(); evC = eventOf(d); } } };
 }

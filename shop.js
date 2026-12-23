@@ -18,12 +18,20 @@ export const GUNS = [
   { id: 'confetti', n: 'Конфетти', r: 'rare', i: '🎉', col: 0xff4fc0, v: (s) => 0.06 + 0.02 * s, t: (v) => `Скорострельность +${pc(v)}, зомби лопаются в конфетти` },
   { id: 'ice', n: 'Ледышка', r: 'rare', i: '❄️', col: 0x3fc4ff, v: (s) => 0.3 + 0.04 * s, t: (v) => `Попадание замедляет зомби на ${pc(v)}` },
   { id: 'piggy', n: 'Копилка', r: 'rare', i: '🐷', col: 0xffd34a, v: (s) => 0.2 + 0.05 * s, t: (v) => `Монет за зомби больше на ${pc(v)}` },
+  { id: 'pop', n: 'Попкорн', r: 'rare', i: '🍿', col: 0xffe9b0, v: (s) => 0.06 + 0.015 * s, t: (v) => `Каждый четвёртый убитый лопается попкорном и задевает соседей: +${(v * 100).toFixed(1).replace('.0', '').replace('.', ',')}% урона` },
+  { id: 'soap', n: 'Мыльник', r: 'rare', i: '🧼', col: 0x8fe8ff, v: (s) => 2 + 0.4 * s, t: (v) => `Раз в секунду пузырь уносит зомби назад на ${v.toFixed(1).replace('.0', '').replace('.', ',')} м` },
   { id: 'toxic', n: 'Токсик', r: 'epic', i: '☣️', col: 0x66ff1f, v: (s) => 0.08 + 0.02 * s, t: (v) => `Яд ещё 2,5 секунды добавляет ${pc(v)} урона` },
   { id: 'ricochet', n: 'Рикошет', r: 'epic', i: '🪃', col: 0xff8a1a, v: (s) => 0.4 + 0.04 * s, t: (v) => `Каждая третья пуля отскакивает в соседа: ${pc(v)} урона` },
   { id: 'twins', n: 'Двойняшки', r: 'epic', i: '👯', col: 0xff3048, v: (s) => 0.1 + 0.02 * s, t: (v) => `Два ствола сразу: урон +${pc(v)}` },
+  { id: 'vamp', n: 'Вампир', r: 'epic', i: '🧛', col: 0xe0143c, v: (s) => 0.02 + 0.01 * s, t: (v) => `Каждые 10 убитых зомби лечат на ${pc(v)} здоровья` },
+  { id: 'sniper', n: 'Снайпер', r: 'epic', i: '🎯', col: 0x7dff5a, v: (s) => 0.05 + 0.01 * s, t: (v) => `Каждая пуля с шансом ${pc(v)} бьёт втрое сильнее` },
+  { id: 'pumpkin', n: 'Тыква', r: 'epic', i: '🎃', col: 0xff8c1a, v: (s) => 0.08 + 0.02 * s, t: (v) => `Каждые 1,5 секунды взрывается тыква: +${pc(v)} урона всем рядом` },
   { id: 'tesla', n: 'Тесла', r: 'legend', i: '⚡', col: 0x4a8cff, v: (s) => 0.12 + 0.02 * s, t: (v) => `Молния бьёт ещё троих рядом: +${pc(v)} урона` },
   { id: 'dragon', n: 'Дракон', r: 'legend', i: '🐉', col: 0xff5a0a, v: (s) => 0.1 + 0.02 * s, t: (v) => `Поджигает зомби и соседей: +${pc(v)} урона огнём` },
   { id: 'rail', n: 'Рельса', r: 'legend', i: '🛰️', col: 0x12f0dc, v: (s) => 1.2 + 0.05 * s, t: (v) => `Каждый 5-й выстрел прошивает всю дорогу, первой цели урон ×${v.toFixed(2).replace('.', ',')}` },
+  { id: 'disco', n: 'Диско', r: 'legend', i: '🕺', col: 0xff5aff, v: (s) => 1.2 + 0.2 * s, t: (v) => `Раз в 6 секунд зомби пускаются в пляс на ${v.toFixed(1).replace('.0', '').replace('.', ',')} с: стоят и получают на 30% больше урона` },
+  { id: 'meteor', n: 'Метеор', r: 'legend', i: '☄️', col: 0xff6a2a, v: (s) => 0.12 + 0.02 * s, t: (v) => `Раз в 5 секунд на толпу падает метеор: +${pc(v)} урона` },
+  { id: 'unicorn', n: 'Единорог', r: 'mythic', i: '🦄', col: 0xff9ae8, v: (s) => 9 - 0.6 * s, t: (v) => `Раз в ${v.toFixed(1).replace('.0', '').replace('.', ',')} с радуга бьёт всех на дороге и лечит на 5%` },
   { id: 'hole', n: 'Чёрная дыра', r: 'mythic', i: '🌀', col: 0x9a48ff, v: (s) => 10 - 0.6 * s, t: (v) => `Раз в ${v.toFixed(1).replace('.', ',')} с стягивает зомби в кучу и взрывает` },
 ];
 export const gunById = (id) => GUNS.find((g) => g.id === id) || null;
@@ -34,6 +42,8 @@ export const PITY = 30; // легендарная или выше выпадет
 export const CASES = {
   street: { n: 'Уличный кейс', sub: 'монеты, кристаллы, иногда пушка', odds: { coins: 50, gems: 30, rare: 15, epic: 4, legend: 1 } },
   neon: { n: 'Неоновый кейс', sub: 'всегда пушка', odds: { rare: 60, epic: 28, legend: 10, mythic: 2 } },
+  royal: { n: 'Королевский кейс', sub: 'эпик и выше', odds: { epic: 66, legend: 27, mythic: 7 } },
+  party: { n: 'Кейс-хлопушка', sub: 'три приза сразу', odds: { coins: 38, gems: 20, sh: 22, tk: 10, rare: 8, epic: 2 } }, // шанс на каждый из трёх призов
 };
 export const ODD_N = { coins: 'монеты', gems: 'кристаллы', rare: 'редкая', epic: 'эпик', legend: 'легенда', mythic: 'мифик' };
 function pickOdds(odds, r) { let k = r() * Object.values(odds).reduce((a, b) => a + b, 0), last; for (const id in odds) { last = id; if ((k -= odds[id]) < 0) return id; } return last; }
@@ -49,6 +59,11 @@ export function rollCase(kind, pity, mul, r = Math.random) {
   return out;
 }
 
+export function rollParty(mul, r = Math.random) { // хлопушка: три приза, каждый бросается отдельно
+  const multi = [0, 1, 2].map(() => { const k = pickOdds(CASES.party.odds, r); return k === 'coins' ? { t: 'coins', n: Math.round((300 + r() * 300) * mul) } : k === 'gems' ? { t: 'gems', n: 3 + Math.floor(r() * 4) } : k === 'sh' ? { t: 'sh', n: 3 + Math.floor(r() * 4) } : k === 'tk' ? { t: 'tk', n: 1 } : { gun: pickGun(k, r).id }; });
+  return { kind: 'party', multi };
+}
+
 // ---------------------------------------------------------------- Кристаллы и цены
 export const levelGems = (L) => (L % 5 === 0 ? 15 : 4);                 // за первое прохождение
 export const passedGems = (maxLevel) => { let n = 0; for (let L = 1; L < maxLevel; L++) n += levelGems(L); return n; };
@@ -58,7 +73,8 @@ export const MISS_GEMS = 4;
 const WEEK_PRICE = { epic: 130, legend: 250, mythic: 450 };
 export const nice = (v) => { const k = Math.pow(10, Math.max(1, Math.floor(Math.log10(v)) - 1)); return Math.round(v / k) * k; };
 export const streetPrice = (mul) => nice(500 * mul);
-export const NEON_PRICE = 30, NEON10_PRICE = 270;
+export const NEON_PRICE = 30, NEON10_PRICE = 270, ROYAL_PRICE = 70;
+export const casePrice = (kind, mul) => (kind === 'street' ? { coins: streetPrice(mul) } : kind === 'party' ? { coins: nice(1200 * mul) } : { gems: kind === 'royal' ? ROYAL_PRICE : NEON_PRICE });
 // десять неоновых сразу: дешевле, и хотя бы одна пушка будет эпической или выше
 export function rollNeon10(pity, mul, r = Math.random) {
   const a = []; for (let i = 0; i < 10; i++) { const o = rollCase('neon', pity, mul, r); pity = o.pity; a.push(o); }
@@ -67,7 +83,7 @@ export function rollNeon10(pity, mul, r = Math.random) {
 }
 // детали 🧩: из них собираешь (или усиливаешь) ту пушку, какую хочешь
 export const CRAFT = { rare: 15, epic: 40, legend: 100, mythic: 200 };
-export const CASE_SH = { street: 1, neon: 3 };
+export const CASE_SH = { street: 1, neon: 3, royal: 10, party: 2 };
 export const COLLECT = [{ n: 3, gems: 20 }, { n: 6, gems: 40 }, { n: 10, gems: 100 }]; // награда за коллекцию
 // карты скидок: раз в день открываешь одну из трёх
 export const SALE = { 20: 30, 30: 30, 40: 20, 50: 14, 70: 6 };
@@ -91,6 +107,22 @@ export const SLOT_TWO = 2;                       // ровно две вишни
 export const slotX = (a) => (a[0] === a[1] && a[1] === a[2] ? SLOT_PAY[a[0]] : a.filter((v) => v === 0).length === 2 ? SLOT_TWO : 0);
 export function rollSlot(r = Math.random) { const one = () => { let k = r() * 100; for (let i = 0; i < 6; i++) if ((k -= SLOT[i][1]) < 0) return i; return 0; }; const a = [one(), one(), one()]; return { a, x: slotX(a) }; }
 export const slotStakes = (mul) => [50, 200, 1000].map((v) => nice(v * mul));
+// «Зомби-куш»: 5 барабанов по 3 картинки, 10 линий слева направо. 🎀 заменяет любую картинку, 3 луны запускают бесплатные вращения
+export const ZS = [['🧠', 24], ['🦴', 21], ['🔫', 17], ['💣', 13], ['🧟', 9], ['👑', 6], ['🎀', 5], ['🌕', 5]], ZW = 6, ZM = 7; // символ и его шанс, %
+export const ZS_PAY = [[3, 7, 20], [4, 10, 30], [5, 15, 50], [8, 30, 100], [15, 60, 250], [30, 150, 1000]]; // за 3, 4 и 5 подряд, в десятых долях ставки
+export const ZS_LINES = [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 0, 0, 1], [1, 2, 2, 2, 1], [1, 0, 1, 2, 1]]; // строка на каждом барабане
+export const ZS_FREE = 8, ZS_MORE = 3, ZS_CAP = 20, ZS_MUL = 2; // вращений в бонусе, добавка за новые 3 луны, предел, множитель бонуса
+export function zsLine(c) { let s = -1, n = 0; for (const v of c) { if (v === ZM) break; if (v !== ZW) { if (s < 0) s = v; if (v !== s) break; } n++; } return n >= 3 ? { n, p: ZS_PAY[s < 0 ? 5 : s][n - 3] } : null; }
+export function zsSpin(r = Math.random) { // g[барабан * 3 + строка]
+  const g = Array.from({ length: 15 }, () => { let k = r() * 100; for (let i = 0; i < 8; i++) if ((k -= ZS[i][1]) < 0) return i; return 0; }), hits = []; let p = 0;
+  ZS_LINES.forEach((l, i) => { const h = zsLine(l.map((row, c) => g[c * 3 + row])); if (h) { hits.push({ l: i, n: h.n }); p += h.p; } });
+  return { g, hits, x: p / 10, moon: g.filter((v) => v === ZM).length >= 3 };
+}
+export function rollZs(r = Math.random) { // весь розыгрыш сразу, вместе с бонусом: на экране его потом только показываем
+  const spins = [zsSpin(r)]; let x = spins[0].x, all = spins[0].moon ? ZS_FREE : 0;
+  for (let i = 1; i <= all; i++) { const q = zsSpin(r); q.x *= ZS_MUL; if (q.moon) { q.more = Math.min(ZS_MORE, ZS_CAP - all); all += q.more; } q.left = all - i; x += q.x; spins.push(q); }
+  return { spins, x };
+}
 // стиралка: три одинаковых — приз. k — монеты в долях цены
 export const SCRATCH = [
   { p: 49, t: '' }, { p: 20, t: 'coins', k: 1, i: '🪙' }, { p: 12, t: 'coins', k: 3, i: '💰' }, { p: 8, t: 'sh', n: 4, i: '🧩' }, { p: 6, t: 'gems', n: 5, i: '💎' }, { p: 4, t: 'tk', n: 1, i: '🎟️' }, { p: 1, t: 'gems', n: 25, i: '👑' },
@@ -120,7 +152,10 @@ export function eventOf(day) { // day — номер дня; возвращае�
   return { id, key: id + w, left, ...EVENTS[id] };
 }
 const TRACK = [[10, { t: 'coins', k: 300 }], [30, { t: 'gems', n: 5 }], [60, { t: 'tk', n: 2 }], [100, { t: 'street' }], [150, { t: 'sh', n: 10 }], [210, { t: 'gems', n: 10 }], [280, { t: 'tk', n: 4 }], [350, { t: 'neon' }], [425, { t: 'sh', n: 20 }], [500, { t: 'fit' }]];
-export const trackOf = (ev) => TRACK.map(([a, r]) => ({ at: a * (ev.big ? 2 : 1), ...r, n: r.n && ev.big ? Math.round(r.n * 1.5) : r.n, id: r.t === 'fit' ? ev.fit : undefined })); // праздник длится три недели, поэтому и путь длиннее
+// праздничный путь: первые подарки близко, а главный образ — на весь праздник (примерно 7 боёв в день в течение трёх недель, или меньше с заданиями дня)
+const BIG_AT = [20, 80, 180, 350, 600, 950, 1400, 1950, 2650, 3500];
+export const NY_OLD = TRACK.map(([a]) => a * 2); // прежний короткий путь: кто успел набрать по нему, тому награды отдаём
+export const trackOf = (ev) => TRACK.map(([a, r], i) => ({ at: ev.big ? BIG_AT[i] : a, ...r, n: r.n && ev.big ? Math.round(r.n * 1.5) : r.n, id: r.t === 'fit' ? ev.fit : undefined })); // праздник длится три недели, поэтому и путь длиннее
 export const EV_TASKS = [{ id: 'f', n: 'Сыграй 3 боя', g: 3 }, { id: 'c', n: 'Набери комбо ×30', g: 30 }, { id: 's', n: 'Победи на 3 звезды', g: 1 }], EV_TASK_R = 15;
 export const EV_SHOP = [{ id: 'st', t: 'street', c: 40, m: 5 }, { id: 'sh', t: 'sh', n: 10, c: 50, m: 4 }, { id: 'gm', t: 'gems', n: 8, c: 60, m: 3 }, { id: 'ne', t: 'neon', c: 110, m: 2 }];
 export const battleTokens = (kills, won, L) => Math.min(40, Math.floor(kills / 8) + (won ? 10 : 0) + (won && L % 5 === 0 ? 10 : 0));
@@ -225,10 +260,83 @@ export function buildSkin(group, id) {
     for (let i = 0; i < 3; i++) { const a = i * 2.094 + 1.57, x = Math.cos(a), y = Math.sin(a); b(0.035, 0.035, 0.3, vi, x * 0.16, 0.04 + y * 0.16, -0.46); cone(0.026, 0.14, gl, x * 0.14, 0.04 + y * 0.14, -0.68); }
     return 0.76;
   }
+  if (id === 'pop') {
+    const red = P(0xe0262e, 70), corn = [P(0xfff3cf, 40), P(0xffdf8a, 40)];
+    grip(red); b(0.1, 0.13, 0.3, red, 0, 0.02, -0.02); b(0.104, 0.03, 0.26, gold, 0, 0.05, -0.02); b(0.06, 0.12, 0.2, white, 0, 0, 0.22, -0.1); c(0.05, 0.12, gold, 0, 0.04, -0.22);
+    put(flare, white, 0, 0.04, -0.46, 0.16, 0.16, 0.4, Math.PI, Math.PI, 0); for (let i = 0; i < 8; i++) { const a = i * 0.785; b(0.05, 0.02, 0.41, red, Math.cos(a) * 0.122, 0.04 + Math.sin(a) * 0.122, -0.46, Math.sin(a) * 0.19, -Math.cos(a) * 0.19, a - 1.57); }
+    ring(0.155, gold, 0, 0.04, -0.66, 0.6); for (let i = 0; i < 16; i++) { const a = i * 2.4, q = 0.13 * Math.sqrt(i / 16); s(0.045 + (i % 3) * 0.008, corn[i % 2], Math.cos(a) * q, 0.04 + Math.sin(a) * q, -0.68 - (1 - i / 16) * 0.07); }
+    return 0.74;
+  }
+  if (id === 'soap') {
+    const aq = P(0x23b9d6, 100), pk = P(0xff8fc8, 80), bub = mats.bub || (mats.bub = new THREE.MeshPhongMaterial({ color: 0xc8f6ff, transparent: true, opacity: 0.5, shininess: 160, specular: 0xffffff, depthWrite: false }));
+    grip(pk); b(0.11, 0.15, 0.36, aq, 0, 0.03, -0.04); b(0.114, 0.035, 0.3, pk, 0, 0.0, -0.04); b(0.06, 0.12, 0.2, aq, 0, 0.01, 0.23, -0.1); c(0.075, 0.2, bub, 0, 0.18, -0.02); c(0.08, 0.03, pk, 0, 0.18, 0.09); c(0.08, 0.03, pk, 0, 0.18, -0.13);
+    c(0.045, 0.3, white, 0, 0.04, -0.36); ring(0.07, pk, 0, 0.04, -0.3); ring(0.13, pk, 0, 0.04, -0.54, 0.7); ring(0.09, aq, 0, 0.04, -0.52, 0.6); s(0.115, bub, 0, 0.04, -0.58); s(0.055, bub, 0.13, 0.17, -0.62); s(0.04, bub, -0.12, 0.2, -0.54); s(0.03, bub, 0.06, 0.25, -0.5);
+    return 0.72;
+  }
+  if (id === 'vamp') {
+    const blk = P(0x18131c, 90), rd = P(0xa80f2c, 90), gl = G(0xff2a4e);
+    grip(rd); b(0.11, 0.15, 0.42, blk, 0, 0.02, -0.06); b(0.114, 0.03, 0.36, rd, 0, 0.075, -0.06); b(0.07, 0.14, 0.24, blk, 0, 0, 0.26, -0.1); c(0.05, 0.2, gl, 0, 0.17, -0.04); for (const z of [-0.15, 0.07]) c(0.058, 0.035, gold, 0, 0.17, z);
+    c(0.045, 0.42, blk, 0, 0.04, -0.46); for (let i = 0; i < 3; i++) ring(0.055, i % 2 ? gold : gl, 0, 0.04, -0.34 - i * 0.12, 0.8); ring(0.065, gold, 0, 0.04, -0.67); for (const x of [-0.035, 0.035]) cone(0.018, 0.1, white, x, -0.02, -0.68, -1.2, 0, 0);
+    for (const x of [-1, 1]) { b(0.012, 0.13, 0.2, rd, x * 0.1, 0.13, -0.24, 0, 0, -x * 0.9); for (let i = 0; i < 3; i++) cone(0.035, 0.17, blk, x * (0.13 + i * 0.03), 0.19 - i * 0.02, -0.33 + i * 0.09, 1.0, x * 0.5, 0); } put(oct, gl, 0, 0.03, -0.275, 0.13, 0.04, 0.04);
+    return 0.76;
+  }
+  if (id === 'sniper') {
+    const ol = P(0x3f6b3a, 50), gl = G(0x9dff6a);
+    grip(); b(0.08, 0.13, 0.5, ol, 0, 0.01, -0.06); b(0.06, 0.15, 0.34, ol, 0, -0.03, 0.34, -0.08); b(0.065, 0.04, 0.2, dark, 0, 0.06, 0.34); b(0.05, 0.16, 0.09, dark, 0, -0.12, -0.16, 0.12); c(0.028, 0.78, steel, 0, 0.04, -0.7); c(0.045, 0.14, dark, 0, 0.04, -1.08); for (const z of [-1.04, -1.1]) b(0.1, 0.02, 0.03, dark, 0, 0.04, z);
+    c(0.045, 0.34, dark, 0, 0.17, -0.1); c(0.06, 0.08, dark, 0, 0.17, -0.3); c(0.052, 0.01, gl, 0, 0.17, -0.345); c(0.042, 0.01, gl, 0, 0.17, 0.075); for (const z of [-0.2, 0]) b(0.03, 0.06, 0.04, steel, 0, 0.11, z); for (const x of [-0.05, 0.05]) b(0.015, 0.2, 0.015, steel, x, -0.08, -0.62, 0.3, 0, x * 5); b(0.084, 0.02, 0.3, gl, 0, 0.02, -0.1);
+    return 1.16;
+  }
+  if (id === 'pumpkin') {
+    const or = P(0xff7a14, 60), or2 = P(0xe05c08, 60), gr = P(0x3f8a2e, 40), gl = G(0xffe04a);
+    grip(gr); b(0.09, 0.13, 0.26, P(0x4a2a5a, 60), 0, 0.02, 0.06); b(0.06, 0.12, 0.2, P(0x4a2a5a, 60), 0, 0, 0.27, -0.1); put(sph, or, 0, 0.05, -0.24, 0.17, 0.165, 0.19);
+    for (let i = 0; i < 8; i++) { const a = i * 0.785; put(sph, i % 2 ? or : or2, Math.cos(a) * 0.075, 0.05, -0.24 + Math.sin(a) * 0.085, 0.105, 0.16, 0.105); } c(0.001, 0.001, gr, 0, 0.2, -0.24); b(0.035, 0.1, 0.035, gr, 0, 0.23, -0.24, 0.3, 0, 0.2); put(sph, gr, 0.05, 0.215, -0.22, 0.06, 0.012, 0.035);
+    for (const x of [-1, 1]) { put(oct, gl, x * 0.172, 0.09, -0.28, 0.02, 0.035, 0.032); put(oct, gl, x * 0.172, 0.09, -0.19, 0.02, 0.035, 0.032); b(0.02, 0.022, 0.12, gl, x * 0.172, 0.0, -0.235); for (let i = 0; i < 3; i++) b(0.022, 0.03, 0.02, gl, x * 0.171, 0.015, -0.2 - i * 0.035); }
+    c(0.06, 0.24, dark, 0, 0.04, -0.52); ring(0.068, gl, 0, 0.04, -0.62, 0.8); ring(0.066, or, 0, 0.04, -0.5, 0.8);
+    return 0.68;
+  }
+  if (id === 'disco') {
+    const pu = P(0x7a2ad0, 100), cl = [0xff4fc0, 0x4fd8ff, 0xffe14a];
+    grip(pu); b(0.1, 0.13, 0.36, pu, 0, 0.0, 0); b(0.104, 0.025, 0.32, G(0xff5aff), 0, 0.02, 0); b(0.06, 0.12, 0.2, pu, 0, -0.01, 0.25, -0.1); c(0.05, 0.1, gold, 0, 0.03, -0.21);
+    if (!mats.ball) { const cv = document.createElement('canvas'); cv.width = 320; cv.height = 160; const x = cv.getContext('2d'); x.fillStyle = '#4a5064'; x.fillRect(0, 0, 320, 160); for (let j = 0; j < 9; j++) for (let i = 0; i < 18; i++) { const k = (i * 7 + j * 5) % 9; x.fillStyle = k < 4 ? ['#ff4fc0', '#4fd8ff', '#ffe14a', '#8dff6a', '#ffffff'][(i + j * 2) % 5] : k % 2 ? '#e4e9f4' : '#b9c2d4'; x.fillRect((i * 320) / 18 + 1.2, (j * 160) / 9 + 1.2, 320 / 18 - 2.4, 160 / 9 - 2.4); } const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; mats.ball = new THREE.MeshPhongMaterial({ map: tx, shininess: 120, specular: 0x8890a0, flatShading: true }); }
+    s(0.168, mats.ball, 0, 0.05, -0.38); // зеркальный шар: одна картинка вместо сотни кусочков
+    c(0.045, 0.2, gold, 0, 0.05, -0.6); for (let i = 0; i < 3; i++) ring(0.058, G(cl[i]), 0, 0.05, -0.56 - i * 0.055, 0.8);
+    return 0.74;
+  }
+  if (id === 'meteor') {
+    const rock = P(0x3b2f35, 20), hot = G(0xff7a1a), yel = G(0xffd24a), ir = P(0x5a6474, 80);
+    grip(P(0x6a2a1a)); b(0.11, 0.14, 0.38, ir, 0, 0.02, 0); b(0.114, 0.03, 0.32, hot, 0, 0.03, 0); b(0.07, 0.13, 0.22, ir, 0, 0, 0.27, -0.1); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.52; b(0.035, 0.035, 0.42, ir, Math.cos(a) * 0.14, 0.05 + Math.sin(a) * 0.14, -0.38, Math.sin(a) * 0.12, -Math.cos(a) * 0.12, 0); }
+    s(0.115, hot, 0, 0.05, -0.42); for (let i = 0; i < 14; i++) { const y = 1 - (i / 13) * 2, q = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.4; put(oct, rock, Math.cos(a) * q * 0.09, 0.05 + y * 0.09, -0.42 + Math.sin(a) * q * 0.09, 0.055, 0.055, 0.055, a, i, 0); }
+    ring(0.13, yel, 0, 0.05, -0.62, 0.5); ring(0.15, ir, 0, 0.05, -0.58, 0.7); for (let i = 0; i < 6; i++) { const a = i * 1.047; cone(0.028, 0.15 + (i % 2) * 0.05, i % 2 ? hot : yel, Math.cos(a) * 0.1, 0.05 + Math.sin(a) * 0.1, -0.21, 3.14 - Math.sin(a) * 0.3, Math.cos(a) * 0.3, 0); }
+    return 0.7;
+  }
+  if (id === 'unicorn') {
+    const pearl = P(0xfdf2fb, 130), pk = P(0xff7fc4, 80), rb = [0xff4a5e, 0xff9a3a, 0xffe14a, 0x6adf5a, 0x4ab8ff, 0xa86aff];
+    grip(pk); b(0.11, 0.15, 0.4, pearl, 0, 0.03, -0.04); b(0.07, 0.14, 0.24, pearl, 0, 0.01, 0.26, -0.1); b(0.114, 0.025, 0.34, gold, 0, 0.0, -0.04); put(sph, pearl, 0, 0.09, -0.3, 0.085, 0.1, 0.15); for (const x of [-1, 1]) { s(0.018, dark, x * 0.078, 0.115, -0.33); cone(0.026, 0.09, pearl, x * 0.045, 0.21, -0.24, 1.5, 0, 0); put(oct, G(0xff9ae8), x * 0.06, 0.03, -0.06, 0.008, 0.04, 0.04); }
+    for (let i = 0; i < 6; i++) { put(sph, G(rb[i]), 0, 0.19 - i * 0.012, -0.17 + i * 0.07, 0.028, 0.055, 0.05); ring(0.062 - i * 0.004, G(rb[i]), 0, 0.06, -0.46 - i * 0.05, 0.9); } c(0.048, 0.34, pearl, 0, 0.06, -0.58);
+    cone(0.04, 0.34, gold, 0, 0.27, -0.42, 0.7, 0, 0); for (let i = 0; i < 3; i++) put(tor, G(0xffe9a0), 0, 0.215 + i * 0.05, -0.375 - i * 0.055, 0.034 - i * 0.008, 0.034 - i * 0.008, 0.03, 0.7, 0, 0);
+    return 0.82;
+  }
   return 0.6;
+}
+// новые кейсы: королевский сундук с короной и полосатая хлопушка с бантом
+function buildCase2(group, kind) {
+  const b = (sx, sy, sz, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const q = new THREE.Mesh(box, m); q.scale.set(sx, sy, sz); q.position.set(x, y, z); q.rotation.set(rx, ry, rz); group.add(q); }, o = (geo, m, x, y, z, sx, sy, sz, rx = 0, ry = 0) => { const q = new THREE.Mesh(geo, m); q.scale.set(sx, sy, sz); q.position.set(x, y, z); q.rotation.set(rx, ry, 0); group.add(q); };
+  const gold = P(0xffc52e, 110);
+  if (kind === 'royal') {
+    const red = P(0xa3122e, 80), red2 = P(0xc91d3e, 80), dk = P(0x4a0614, 60);
+    b(1, 0.5, 1.5, red, 0, 0, 0); b(1.04, 0.22, 1.54, red2, 0, 0.38, 0); b(0.8, 0.12, 1.5, red2, 0, 0.53, 0); b(1.07, 0.05, 1.57, gold, 0, 0.26, 0); b(1.07, 0.05, 1.57, gold, 0, -0.24, 0); for (const x of [-0.5, 0.5]) for (const z of [-0.75, 0.75]) b(0.13, 0.76, 0.13, gold, x, 0.11, z);
+    b(0.08, 0.3, 0.3, gold, 0.53, 0.22, 0); o(oct, G(0xff5a7a), 0.6, 0.22, 0, 0.05, 0.11, 0.11); for (const z of [-0.42, 0.42]) o(oct, G(0x7ad8ff), 0.53, 0.02, z, 0.04, 0.1, 0.1); b(0.5, 0.03, 0.6, dk, 0, 0.6, 0);
+    for (let i = 0; i < 8; i++) { const a = i * 0.785; b(0.05, 0.16, 0.15, gold, Math.cos(a) * 0.2, 0.7, Math.sin(a) * 0.2, 0, -a, 0); o(con, gold, Math.cos(a) * 0.2, 0.84, Math.sin(a) * 0.2, 0.06, 0.06, 0.16, 1.5708); o(sph, i % 2 ? G(0xff5a7a) : G(0x7ad8ff), Math.cos(a) * 0.2, 0.93, Math.sin(a) * 0.2, 0.03, 0.03, 0.03); }
+  } else {
+    const cl = [P(0xff4fa8, 80), P(0xffffff, 80), P(0x33c7ff, 80), P(0xffffff, 80), P(0xffd21f, 80), P(0xffffff, 80)];
+    for (let i = 0; i < 6; i++) { b(1, 0.62, 0.25, cl[i], 0, 0.05, -0.625 + i * 0.25); b(1.08, 0.18, 0.262, cl[(i + 2) % 6], 0, 0.42, -0.655 + i * 0.262); } const bow = P(0x7a34e0, 90);
+    b(1.1, 0.8, 0.14, bow, 0, 0.13, 0); b(0.14, 0.8, 1.6, bow, 0, 0.13, 0); for (const k of [-1, 1]) { o(sph, bow, 0, 0.66, k * 0.24, 0.1, 0.15, 0.24, k * -0.4); o(sph, bow, k * 0.2, 0.66, 0, 0.22, 0.13, 0.1); } o(sph, gold, 0, 0.64, 0, 0.1, 0.1, 0.1);
+    for (let i = 0; i < 14; i++) { const a = i * 2.4, q = 0.35 + (i % 4) * 0.12; b(0.05, 0.05, 0.05, G([0xff4fc0, 0xffe14a, 0x5ad1ff, 0x8dff6a][i % 4]), Math.cos(a) * q, 0.68 + (i % 5) * 0.09, Math.sin(a) * q * 1.3, a, a, 0); }
+  }
 }
 // кейсы: ящик с крышкой, полосами и замком
 function buildCase(group, kind) {
+  if (kind === 'royal' || kind === 'party') return buildCase2(group, kind);
   const neon = kind === 'neon', b = (sx, sy, sz, m, x, y, z) => { const q = new THREE.Mesh(box, m); q.scale.set(sx, sy, sz); q.position.set(x, y, z); group.add(q); };
   const body = P(neon ? 0x3b1c78 : 0x3f6a86, 80), lid = P(neon ? 0x562aa8 : 0x5488a8, 80), edge = P(neon ? 0x1a0d38 : 0x22323e), gl = neon ? G(0xff5ad8) : P(0xffc52e, 90), gl2 = neon ? G(0x5cf0ff) : P(0xffc52e, 90);
   b(1, 0.5, 1.5, body, 0, 0, 0); b(1.04, 0.26, 1.54, lid, 0, 0.39, 0); b(1.06, 0.035, 1.56, gl2, 0, 0.255, 0);
@@ -244,7 +352,7 @@ export function pic(id) {
     try {
       const W = 360, H = 220; rd = new THREE.WebGLRenderer({ antialias: true, alpha: true }); rd.setPixelRatio(1); rd.setSize(W, H); rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.25;
       const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 50), d1 = new THREE.DirectionalLight(0xfff2dc, 3.2), d2 = new THREE.DirectionalLight(0x9fb8ff, 1.4); d1.position.set(4, 5, -1); d2.position.set(2, -1, -5); sc.add(new THREE.HemisphereLight(0xffffff, 0x6a7080, 2), d1, d2);
-      for (const k of [...GUNS.map((g) => g.id), 'street', 'neon']) {
+      for (const k of [...GUNS.map((g) => g.id), ...Object.keys(CASES)]) {
         const g = new THREE.Group(); if (CASES[k]) buildCase(g, k); else buildSkin(g, k); sc.add(g); g.updateMatrixWorld(true);
         const bx = new THREE.Box3().setFromObject(g), o = bx.getCenter(new THREE.Vector3()), sz = bx.getSize(new THREE.Vector3()), dir = new THREE.Vector3(1, CASES[k] ? 0.5 : 0.28, CASES[k] ? 0.5 : -0.42).normalize();
         const wide = sz.z * 0.94 + sz.x * 0.4, high = sz.y + sz.x * 0.35, t = Math.tan((13 * Math.PI) / 180), dist = Math.max(high / (2 * t), wide / (2 * t * (W / H))) * 1.12 + sz.x / 2;

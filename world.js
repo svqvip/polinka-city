@@ -5,6 +5,7 @@
 //  поэтому телефону почти всё равно, сколько на улице деталей.
 // =====================================================================
 import * as THREE from 'three';
+import { moreWorlds } from './world2.js'; // горы, цветочная поляна и луна-парк
 
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -338,7 +339,7 @@ export function createWorld({ scene, renderer, env, R, SL_X, rng }) {
   }
   const barMat = lam({ map: T('conc', concreteWall) });
   const bar = (x) => { const g = new GB(); barrier(g, x); const m = g.mesh(barMat, true, true); scene.add(m); return m; };
-  bar(-(R + 0.38)); env.sep = [bar(R + 0.38)]; const laneWall = bar(SL_X + 1.85);
+  const leftBar = bar(-(R + 0.38)); env.sep = [bar(R + 0.38)]; const laneWall = bar(SL_X + 1.85);
   const laneTex = T('lane', () => asphalt(false)); laneTex.repeat.set(0.52, LEN / 12); env.laneTex = laneTex;
   const lane = new THREE.Mesh(new THREE.PlaneGeometry(4.5, LEN), new THREE.MeshLambertMaterial({ map: laneTex, color: 0xd9d4cc })); lane.rotation.x = -Math.PI / 2; lane.position.set(SL_X - 0.65, 0.004, -100); lane.receiveShadow = true; scene.add(lane);
   env.laneMat = lane.material;
@@ -398,19 +399,27 @@ export function createWorld({ scene, renderer, env, R, SL_X, rng }) {
       const sn = new THREE.Mesh(new THREE.ConeGeometry(23, 15, 24, 1, true), new THREE.MeshLambertMaterial({ color: 0xf6f8fc, fog: false })); sn.position.set(10, 34.2, -196); S.g.add(sn);
     },
   };
+  const NEW = moreWorlds({ GB, C, T, tex, weather, rgb, nz, rr, pick, lerp, clamp, TAU, mat4, cyl, lam, noFlip, G_CYL, G_CYLs, G_CONE, G_SPH, G_BOX, R, SL_X, env, walk, flat, tree, lamp, bench, texs: { waterNormal }, hills: (S, l) => hills(S, l) });
+  Object.assign(build, NEW.build);
+  const strips = {}, anims = {}; let parking = null, curKey = ''; // strips — что справа вместо парковки, anims — что движется
   const G_PYR = new THREE.ConeGeometry(1, 1, 4).rotateY(Math.PI / 4);
   function roof(gb, x, y, z, w, d, h, c) { const N = 6, ring = (t) => { const k = 1 - t, lift = 0.32 * Math.pow(1 - t, 3); return [w / 2 * (k * 0.86 + 0.14 * k * k), d / 2 * (k * 0.86 + 0.14 * k * k), y + h * Math.pow(t, 1.35), lift]; }; const dk = c.map((v) => v * 0.7); for (let i = 0; i < N; i++) { const a = ring(i / N), b = ring((i + 1) / N), P = (r, sx, sz) => [x + r[0] * sx, r[2] + r[3], z + r[1] * sz]; const cc = i % 2 ? c : c.map((v) => v * 1.12); gb.quad(P(a, -1, 1), P(a, 1, 1), P(b, 1, 1), P(b, -1, 1), [0, 0, 4, 0.5], cc); gb.quad(P(a, 1, 1), P(a, 1, -1), P(b, 1, -1), P(b, 1, 1), [0, 0, 4, 0.5], cc); gb.quad(P(a, -1, -1), P(a, -1, 1), P(b, -1, 1), P(b, -1, -1), [0, 0, 4, 0.5], cc); } gb.box(x, y + 0.1, z, w * 0.96, 0.16, d * 0.96, dk, 0.4); }
   function hills(S, list) { for (const [x, z, r, h, c] of list) { const g = new THREE.ConeGeometry(r, h, 28, 6), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.82 + 0.36 * nz(p.getX(i) * 3 + x * 7 + 900, p.getZ(i) * 3 + p.getY(i) * 5 + 900); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: c, fog: false })); m.position.set(x, h / 2 - 1, z); S.g.add(m); } }
   function skyline(S, n) { const g = new GB(); for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, w = 12 + rnd() * 12, h = 20 + rnd() * 34, x = s * (30 + rnd() * 46), z = -46 - rnd() * 120, c = C(pick([0xffffff, 0xd8e4ea, 0xf0dcc8, 0xc4d2dc])), lo = c.map((v) => v * 0.6); g.quad([x - w / 2, 0, z], [x + w / 2, 0, z], [x + w / 2, h, z], [x - w / 2, h, z], [0, 0, w / 24, h / 48], lo, c); const X = x - s * w / 2; s > 0 ? g.quad([X, 0, z - w], [X, 0, z], [X, h, z], [X, h, z - w], [0, 0, w / 24, h / 48], lo, c) : g.quad([X, 0, z], [X, 0, z - w], [X, h, z - w], [X, h, z], [0, 0, w / 24, h / 48], lo, c); } S.g.add(g.mesh(lam({ map: T('tower', tower) }), false, false)); }
 
   function make(key, sky) {
-    const S = { g: new THREE.Group(), fac: {}, extra: [], env: sky.env }; for (const k of ['paint', 'shop', 'bark', 'leaf', 'pink', 'frond', 'carP', 'carG', 'dark']) S[k] = new GB();
-    const old = rnd; rnd = rng({ city: 4242, sea: 777, sakura: 99 }[key]); build[key](S);
+    const S = { g: new THREE.Group(), strip: new THREE.Group(), anim: [], bench, fac: {}, extra: [], env: sky.env }; for (const k of ['paint', 'shop', 'bark', 'leaf', 'pink', 'frond', 'carP', 'carG', 'dark', 'pine', 'flora', 'shopB', 'glow', 'blink']) S[k] = new GB();
+    const nm2 = (k) => mk(k, NEW.mats[k]); S.glowMat = nm2('glow');
+    S.stripPut = (P) => { for (const [k, gb] of Object.entries(P)) if (gb.i.length) S.strip.add(gb.mesh(k === 'paint' ? paint() : k === 'bark' ? mk('bark', () => lam({ map: T('bark', bark) })) : nm2(k), k !== 'glow' && k !== 'flora', k !== 'glow')); };
+    S.stripFlat = (map, rep, x0, x1, y, col) => flat({ g: S.strip }, map, rep, x0, x1, y, col);
+    const old = rnd; rnd = rng({ city: 4242, sea: 777, sakura: 99, mount: 2024, meadow: 515, park: 88 }[key]); build[key](S);
     const cutout = (k, map) => mk(k, () => noFlip(lam({ map, alphaTest: 0.45, side: THREE.DoubleSide })));
     const put = (gb, mat, cast, recv) => { if (gb.i.length) S.g.add(gb.mesh(mat, cast, recv)); };
     for (const [k, gb] of Object.entries(S.fac)) put(gb, fac(k), true, true);
     put(S.paint, paint(), true, true); put(S.shop, mk('shop', () => lam({ map: T('shops', shops) })), false, true); put(S.bark, mk('bark', () => lam({ map: T('bark', bark) })), true, true);
     put(S.leaf, cutout('leaf', T('leaf', () => leaves(false))), true, false); put(S.pink, cutout('pink', T('pink', () => leaves(true))), true, false); put(S.frond, cutout('frond', T('frond', frond)), true, false);
+    for (const k of ['pine', 'flora', 'shopB', 'glow', 'blink']) if (S[k].i.length) put(S[k], nm2(k), k === 'pine', k !== 'glow' && k !== 'blink');
+    if (S.strip.children.length) { strips[key] = S.strip; env.sepPosts.add(S.strip); } anims[key] = S.anim;
     for (const m of S.extra) S.g.add(m);
     rnd = old; S.g.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !env.boats?.includes(o)) o.updateMatrix(); });
     scene.add(S.g); return S.g;
@@ -420,7 +429,8 @@ export function createWorld({ scene, renderer, env, R, SL_X, rng }) {
     const types = ['sedan', 'sport', 'wagon', 'sedan', 'van', 'sport', 'sedan', 'wagon']; for (let i = 0; i < 22; i++) if (i % 7 !== 5) car(S.carP, S.carG, S.dark, types[i % 8], SL_X + 0.75 + rr(-0.08, 0.08), 2.5 - i * 6.6 + rr(-0.4, 0.4), (rnd() < 0.8 ? 0 : Math.PI) + rr(-0.03, 0.03), CAR_COL[(i * 7 + 4) % CAR_COL.length]);
     rnd = old; env.carMats = [gloss('carP', { reflectivity: 0.2 }), gloss('carG', { reflectivity: 0.62, shininess: 120 })];
     const pk = new THREE.Mesh(new THREE.PlaneGeometry(4.5, LEN), new THREE.MeshLambertMaterial({ map: T('lane2', () => { const t = T('lane', null).clone(); t.repeat.set(0.52, LEN / 12); t.needsUpdate = true; return t; }), color: 0xe6e1d8 })); pk.rotation.x = -Math.PI / 2; pk.position.set(SL_X - 0.65, 0.004, -100); pk.receiveShadow = true; const g2 = new GB(); for (let i = 0; i < 24; i++) g2.box(SL_X + 0.65, 0.012, 5.8 - i * 6.6, 2.2, 0.01, 0.12, C(0xf0ece0), 1); // разметка мест
-    env.sepPosts.add(pk, S.carP.mesh(env.carMats[0], true, false), S.carG.mesh(env.carMats[1], false, false), S.dark.mesh(plain(), true, false), g2.mesh(plain(), false, true));
+    parking = new THREE.Group(); env.sepPosts.add(parking);
+    parking.add(pk, S.carP.mesh(env.carMats[0], true, false), S.carG.mesh(env.carMats[1], false, false), S.dark.mesh(plain(), true, false), g2.mesh(plain(), false, true));
   }
 
   return {
@@ -430,8 +440,11 @@ export function createWorld({ scene, renderer, env, R, SL_X, rng }) {
       for (const m of env.carMats) { m.envMap = s.env; m.needsUpdate = true; }
       if (!groups[loc.key]) groups[loc.key] = make(loc.key, s);
       for (const [k, g] of Object.entries(groups)) g.visible = k === loc.key;
+      curKey = loc.key; for (const [k, g] of Object.entries(strips)) g.visible = k === loc.key; parking.visible = !strips[loc.key];
+      env.noBar = loc.key === 'meadow'; leftBar.visible = !env.noBar; for (const m of env.sep) m.visible = !env.laneOn && !env.noBar; // на поляне вместо бетона — белый забор
+      road.material.color.setHex(loc.road || 0xffffff); lane.material.color.setHex(0xd9d4cc).multiply(road.material.color);
     },
-    tick(t) { dome.rotation.y = 1.2 + t * 0.0016; },
+    tick(t) { dome.rotation.y = 1.2 + t * 0.0016; const a = anims[curKey]; if (a) for (const f of a) f(t); if (M.blink) M.blink.color.setScalar(0.72 + 0.55 * Math.max(0, Math.sin(t * 5))); },
     dome,
   };
 }

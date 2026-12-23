@@ -49,7 +49,7 @@ function haptic(k) {
 const CFG = {
   roadHalf: 4.2, heroLimit: 3.4, spawnZ: -80, scroll: 6.5,
   bulletSpeed: 75, maxBarrels: 5,
-  zombieHp: 0.3, bossHp: 26, bossSpeed: 2.5, levelCount: 40,
+  zombieHp: 0.3, bossHp: 26, bossSpeed: 2.5, levelCount: 60,
   gateMax: 15, gateBonusStep: 0.04,
   maxSquad: 30,         // максимум солдат в отряде
   squadDmg: 0.1,        // солдат бьёт на 10% урона героя (после 8 бойцов — ещё меньше, см. стрельбу отряда)
@@ -92,7 +92,7 @@ function bonusText(h) {
 const gunOn = () => gunById(S.gun), gunS = () => S.guns[S.gun] || 1, gunV = (id) => (S.gun === id ? gunOn().v(gunS()) : 0);
 const ROM = ['I', 'II', 'III', 'IV', 'V']; // ступень пушки в бою: ворота и бочки поднимают её от I до V
 const powerBase = () => Math.round(baseDmg(S.upg.dmg) * baseRate(S.upg.rate) * wDps(S.upg.weapon) * (1 + hb('dmg')) * (1 + hb('rate')));
-const powerOf = () => Math.round(powerBase() * (1 + gunDmg(gunOn(), gunS())) * (1 + gunV('confetti')) * (1 + gunV('twins')));
+const powerOf = () => Math.round(powerBase() * (1 + gunDmg(gunOn(), gunS())) * (1 + gunV('confetti')) * (1 + gunV('twins')) * (1 + 2 * gunV('sniper')));
 const UPG = [
   { id: 'dmg', name: 'Урон', icon: '💥', max: 60, cost: (k) => Math.round(40 * Math.pow(1.2, k)), val: (k) => fmt(baseDmg(k)) + ' за пулю' },
   { id: 'rate', name: 'Скорострельность', icon: '⚡', max: 60, cost: (k) => Math.round(45 * Math.pow(1.2, k)), val: (k) => baseRate(k).toFixed(1) + ' выстр./сек' },
@@ -105,7 +105,10 @@ const LOCS = [
   // top — цвет неба вверху, sky — у горизонта (он же дымка), cover — сколько облаков, sun — цвет и сила солнца
   { key: 'city', name: 'Город', icon: '🏙️', top: 0x2f74c8, sky: 0xf0d9bd, cover: 0.47, cloud: [255, 246, 232], arch: 0x4d5a63, hemi: [0xc9dcf5, 0xa08a6c, 1.75], sun: [0xffe2b4, 3.5], fog: [58, 215], key0: 1 },
   { key: 'sea', name: 'Побережье', icon: '🏖️', top: 0x1f78cf, sky: 0xffdcc0, cover: 0.42, cloud: [255, 240, 226], arch: 0xf2f2f2, hemi: [0xcfe6f9, 0xc4a878, 1.8], sun: [0xffe6bd, 3.5], fog: [62, 230], key0: 1.335 },
-  { key: 'sakura', name: 'Сакура-парк', icon: '🌸', top: 0x5c9ade, sky: 0xffe6e2, cover: 0.45, cloud: [255, 244, 246], arch: 0xd4382c, hemi: [0xeae6f8, 0x90996a, 1.8], sun: [0xffeccd, 3.2], fog: [55, 210], key0: 1.122 },
+  { key: 'sakura', name: 'Сакура-парк', icon: '🌸', top: 0x5c9ade, sky: 0xffe6e2, cover: 0.45, cloud: [255, 244, 246], arch: 0xd4382c, hemi: [0xeae6f8, 0x90996a, 1.8], sun: [0xffeccd, 3.2], fog: [55, 210], key0: 1.122, noArch: true },
+  { key: 'mount', name: 'Горы', icon: '🏔️', top: 0x1a62c4, sky: 0xd6e6f6, cover: 0.4, cloud: [255, 255, 255], arch: 0x6b4a30, hemi: [0xd6e8ff, 0x9aa0a4, 1.75], sun: [0xfff2dc, 3.5], fog: [90, 420], key0: 0.944, road: 0xe2e8f0 },
+  { key: 'meadow', name: 'Цветочная поляна', icon: '🌷', top: 0x1f7ee0, sky: 0xdcefff, cover: 0.42, cloud: [255, 252, 244], arch: 0x7a5a3a, hemi: [0xdcecff, 0xa8b878, 1.95], sun: [0xfff0cc, 3.4], fog: [75, 300], key0: 1.26, noArch: true, road: 0xfff0da },
+  { key: 'park', name: 'Луна-парк', icon: '🎡', top: 0x221c86, sky: 0xff947c, cover: 0.42, cloud: [255, 176, 190], arch: 0x8a4ad0, hemi: [0xd9c4ff, 0x9a6a90, 1.75], sun: [0xffb48a, 2.7], fog: [70, 300], key0: 1.189, road: 0xd6c8ea },
 ];
 const locOf = (L) => LOCS[Math.floor((L - 1) / 10) % LOCS.length];
 // Уровни описаны в levels.js. Здесь — особое оружие на уровень и кнопки-способности.
@@ -116,6 +119,7 @@ const WP = {
   shot: { name: 'Дробовик', tier: 2, rate: 0.6, k: 2.1, multi: 6, range: 26, spread: 0.1 },
   snipe: { name: 'Снайперка', tier: 3, rate: 0.45, k: 1, range: 90, spread: 0.002, pierce: 7 },
   flame: { name: 'Огнемёт', tier: 3, rate: 4, k: 0.75, range: 17, spread: 0.07, pierce: 6, burn: true },
+  rocket: { name: 'Фейерверк', tier: 3, rate: 0.4, k: 1, range: 60, spread: 0.004, splash: 2.4 }, // каждый залп взрывается салютом и задевает соседей
 };
 const ABIL = {
   air: { icon: '💣', name: 'АВИАУДАР', ready: '💣 АВИАУДАР ГОТОВ!', need: 30 },
@@ -161,7 +165,7 @@ function norm(j) {
   return s;
 }
 let S = (() => {
-  if (DEV) return { ...DEF(), maxLevel: 80, coins: 3e7, gems: 5000, sh: 500, tk: 20 }; // свой отдельный прогресс, настоящий не читаем и не трогаем
+  if (DEV) return { ...DEF(), maxLevel: 100, coins: 3e7, gems: 5000, sh: 500, tk: 20 }; // свой отдельный прогресс, настоящий не читаем и не трогаем
   try {
     const v = localStorage.getItem(KEY);
     if (v) { const s = norm(JSON.parse(v)); return s; }
@@ -270,6 +274,8 @@ const sfx = {
   flip() { [523, 784, 1046].forEach((f, i) => tone(f, 0.16, 'triangle', 0.12, 0, i * 0.06)); },
   gate(good) { if (good) { tone(520, 0.12, 'triangle', 0.12); tone(880, 0.18, 'triangle', 0.12, 0, 0.08); } else tone(300, 0.3, 'sawtooth', 0.08, 120); },
   unlock() { noise(0.2, 0.15, 3000, 2); tone(900, 0.15, 'square', 0.06, 1400, 0.05); },
+  crack() { if (thr('crack', 75)) noise(0.05, 0.07, 4200, 3); }, // пуля оставила трещину
+  glass() { noise(0.4, 0.3, 5200, 1.2); noise(0.14, 0.24, 1700, 1); [2100, 2750, 3400].forEach((f, i) => tone(f, 0.16, 'triangle', 0.05, 0, 0.03 + i * 0.05)); }, // стекло разлетелось
   crate() { noise(0.3, 0.2, 500); tone(400, 0.12, 'square', 0.06); tone(800, 0.2, 'square', 0.06, 0, 0.1); },
   boom() { noise(0.9, 0.35, 120, 0.6); noise(0.4, 0.2, 900, 0.8); tone(70, 0.6, 'sawtooth', 0.12, 35); },
   hurt() { tone(160, 0.2, 'sawtooth', 0.1, 70); },
@@ -353,7 +359,7 @@ function updateScrollers() {
 // боковая дорожка есть только на некоторых уровнях: показываем её и убираем ограждение, чтобы герой мог перейти
 function setLane(on) {
   env.laneOn = on;
-  for (const m of env.sep) m.visible = !on;
+  for (const m of env.sep) m.visible = !on && !env.noBar;
   env.sepPosts.visible = !on;
   for (const m of env.laneParts) m.visible = on;
 }
@@ -364,12 +370,13 @@ function updateAmbient(dt) {
   if (rain.visible) rain.position.y = -((envT * 24) % RAIN_H);
   if (snow.visible) { snow.position.y = -((envT * 1.5) % RAIN_H); snow.position.x = Math.sin(envT * 0.5) * 0.7; }
   if (boltT > 0 && curLoc) { boltT -= dt; hemi.intensity = curLoc.hemi[2] * (0.72 + Math.max(0, boltT) * 9); if (boltT <= 0) setMood(run ? run.feats : []); }
+  if (curLoc && curLoc.key === 'mount') env.waterTex.offset.set(envT * 0.006, envT * 0.008);
   if (curLoc && curLoc.key === 'sea') {
     env.waterTex.offset.set(envT * 0.012, envT * 0.02);
     env.foam.material.opacity = 0.6 + Math.sin(envT * 0.9) * 0.3; env.foam.position.x = Math.sin(envT * 0.9) * 0.7; env.foam.updateMatrix();
     env.boats.forEach((b, i) => { b.position.y = -0.25 + Math.sin(envT * 1.1 + i) * 0.1; b.rotation.z = Math.sin(envT * 0.8 + i * 2) * 0.05; });
   }
-  if (curLoc && curLoc.key === 'sakura' && Math.random() < dt * 14) petal();
+  if (curLoc && (curLoc.key === 'sakura' || curLoc.key === 'meadow') && Math.random() < dt * 14) petal();
 }
 const world = createWorld({ scene, renderer, env, R, SL_X, rng }); // улица, дома, машины, деревья, небо — в world.js
 (function buildProps() {
@@ -427,14 +434,14 @@ function drawSign(text) { // дорожный указатель
 function petal() {
   pPtr = (pPtr + 1) % MAXP; const p = ps[pPtr];
   Object.assign(p, { on: true, x: (Math.random() * 2 - 1) * 9, y: 8 + Math.random() * 3, z: -2 - Math.random() * 40, vx: 0.4 + Math.random() * 0.6, vy: -0.6, vz: 0.3, g: 0.15, life: 6, max: 6, s: 0.55 });
-  pMesh.setColorAt(p.i, tmpC.setHex(Math.random() < 0.5 ? 0xffb7d5 : 0xffd6e7)); pColorDirty = true;
+  pMesh.setColorAt(p.i, tmpC.setHex(curLoc.key === 'meadow' ? [0xff8ac0, 0xffe066, 0xffffff, 0xc79bff][Math.floor(Math.random() * 4)] : Math.random() < 0.5 ? 0xffb7d5 : 0xffd6e7)); pColorDirty = true;
 }
 let curLoc = null;
 function applyLoc(L) {
   const loc = locOf(L);
   if (loc === curLoc) return; curLoc = loc;
   scene.background = null; scene.fog.color.setHex(loc.sky); world.show(loc);
-  env.archM.color.setHex(loc.arch); env.arch.visible = loc.key !== 'sakura';
+  env.archM.color.setHex(loc.arch); env.arch.visible = !loc.noArch;
   hemi.color.setHex(loc.hemi[0]); hemi.groundColor.setHex(loc.hemi[1]); hemi.intensity = loc.hemi[2];
   sun.color.setHex(loc.sun[0]); sun.intensity = loc.sun[1];
   drawSign(loc.name.toUpperCase());
@@ -448,7 +455,7 @@ function setMood(F) {
   hemi.color.setHex((m && m.hc) || loc.hemi[0]); hemi.intensity = loc.hemi[2] * ((m && m.hemi) || 1);
   sun.color.setHex((m && m.sc) || loc.sun[0]); sun.intensity = loc.sun[1] * ((m && m.sun) || 1);
   world.dome.visible = !m; scene.background = m ? scene.fog.color : null; muzzleLight.distance = mood === 'night' ? 22 : 8;
-  rain.visible = mood === 'storm'; snow.visible = !rain.visible && ui.evNow().id === 'ny';
+  rain.visible = mood === 'storm'; snow.visible = !rain.visible && (ui.evNow().id === 'ny' || loc.key === 'mount'); // в горах снег идёт всегда
 }
 // дождь: один объект из палочек, который едет вниз по кругу
 const RAIN_H = 16, rain = (() => {
@@ -671,7 +678,7 @@ function spawnZombie(x, zz, type, hp, spd, dmg) {
   for (let n = 0; n < MAXZ; n++) {
     zPtr = (zPtr + 1) % MAXZ; const z = zs[zPtr];
     if (z.on) continue;
-    Object.assign(z, { on: true, type, x, z: zz, hp, max: hp, spd, dmg, at: Math.random() * 2, dying: false, dt: 0, flash: 0, burn: 0, slowT: 0, dotT: 0, dotD: 0, dotC: 0, yaw: 0, rich: !!run && run.richT > 0, sh: (ZT[type].shield || 0) * hp / ZT[type].hp, ct: 1 + Math.random() * 1.5, ph: Math.random() * 6 });
+    Object.assign(z, { on: true, type, x, z: zz, hp, max: hp, spd, dmg, at: Math.random() * 2, dying: false, dt: 0, flash: 0, burn: 0, slowT: 0, danceT: 0, pushT: 0, pushD: 0, dotT: 0, dotD: 0, dotC: 0, yaw: 0, rich: !!run && run.richT > 0, sh: (ZT[type].shield || 0) * hp / ZT[type].hp, ct: 1 + Math.random() * 1.5, ph: Math.random() * 6 });
     z.shMax = z.sh; zActive++; return z;
   }
   return null;
@@ -731,6 +738,7 @@ function renderCrowds() {
     m4.makeRotationY(z.yaw); m4.scale(V1.set(s, s, s)); m4.setPosition(z.x, 0, z.z);
     im.setMatrixAt(k, m4);
     if (z.flash > 0) tmpC.setRGB(3, 3, 3);
+    else if (z.danceT > 0) tmpC.setHSL((envT * 1.4 + z.ph * 0.16) % 1, 1, 0.62).multiplyScalar(2);
     else if (z.burn > 0) tmpC.setRGB(2.2, 1.1, 0.5);
     else if (z.dotT > 0 && z.dotC) tmpC.setRGB(0.55, 2.2, 0.4);
     else if (cold || z.slowT > 0) tmpC.setRGB(0.6, 1.3, 2.4);
@@ -824,13 +832,38 @@ function updateZaps(dt) {
   let ch = false; for (let i = 0; i < MAXZAP; i++) { const a = zaps[i]; if (a.t <= 0) continue; a.t -= dt; ch = true; if (a.t <= 0) { zapIM.setMatrixAt(i, ZERO); continue; } const k = a.w * (a.t / a.max); m4.compose(a.p, a.q, ZS.set(k, k, a.len)); zapIM.setMatrixAt(i, m4); }
   if (ch) zapIM.instanceMatrix.needsUpdate = true;
 }
+// осколки стекла от разбитых ворот
+const MAXS = 160, shGeo = new THREE.BufferGeometry(); shGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.4, 0, 0.5, -0.24, 0, -0.06, 0.56, 0], 3));
+const shIM = IM(shGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }), MAXS); shIM.renderOrder = 4; shIM.visible = false;
+const shards = []; for (let i = 0; i < MAXS; i++) { shards.push({ t: 0, max: 1, s: 1, p: new THREE.Vector3(), v: new THREE.Vector3(), e: new THREE.Euler(), w: new THREE.Vector3() }); shIM.setColorAt(i, WHITE); }
+let shI = 0; const SHQ = new THREE.Quaternion();
+function shatter(g, n = 36) {
+  for (let k = 0; k < n; k++) {
+    const i = (shI = (shI + 1) % MAXS), a = shards[i], x = (Math.random() - 0.5) * (g.w - 0.3), c = Math.random();
+    a.p.set(g.x + x, 0.4 + Math.random() * 2.7, g.z); a.v.set(x * 1.3 + (Math.random() - 0.5) * 3, 1 + Math.random() * 4.5, 2 + Math.random() * 7);
+    a.e.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); a.w.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 8);
+    a.s = 0.2 + Math.random() * 0.5; a.t = a.max = 0.75 + Math.random() * 0.45;
+    shIM.setColorAt(i, c < 0.3 ? WHITE : tmpC.copy(c < 0.7 ? g.u.uA.value : g.u.uB.value));
+  }
+  shIM.instanceColor.needsUpdate = true; shIM.visible = true;
+}
+function updateShards(dt) {
+  if (!shIM.visible) return; let live = 0;
+  for (let i = 0; i < MAXS; i++) {
+    const a = shards[i]; if (a.t <= 0) continue; a.t -= dt;
+    if (a.t <= 0) { shIM.setMatrixAt(i, ZERO); continue; }
+    live++; a.v.y -= 13 * dt; a.p.addScaledVector(a.v, dt); if (a.p.y < 0.06) { a.p.y = 0.06; a.v.multiplyScalar(0.4); a.v.y = 0; a.w.multiplyScalar(0.3); }
+    a.e.x += a.w.x * dt; a.e.y += a.w.y * dt; a.e.z += a.w.z * dt; m4.compose(a.p, SHQ.setFromEuler(a.e), ZS.setScalar(a.s * Math.min(1, (a.t / a.max) * 2.5))); shIM.setMatrixAt(i, m4);
+  }
+  shIM.instanceMatrix.needsUpdate = true; if (!live) shIM.visible = false;
+}
 function casing(x, y, z) {
   pPtr = (pPtr + 1) % MAXP; const p = ps[pPtr];
   Object.assign(p, { on: true, x, y, z, vx: 2 + Math.random() * 2, vy: 3 + Math.random() * 2, vz: 1 + Math.random(), life: 0.5, max: 0.5, g: 20, s: 0.38 });
   pMesh.setColorAt(p.i, tmpC.setHex(0xe8b540)); pColorDirty = true;
 }
 function updateParticles(dt) {
-  updatePuffs(dt); updateZaps(dt);
+  updatePuffs(dt); updateZaps(dt); updateShards(dt);
   for (const p of ps) {
     if (!p.on) continue;
     p.life -= dt;
@@ -881,13 +914,31 @@ function coinFly(x, y, z) {
 }
 
 // ---------------------------------------------------------------- Ворота
+// Как в Z Route: ворота — стеклянная стена с прочностью. Разбил выстрелами — бонус сразу твой, вторые из пары уезжают.
+// Красные («⚠ РАЗБЕЙ») — угроза: разбил — спасся, не успел до линии — потерял. Задачки: разбиваешь тот ответ, который считаешь верным.
 // Математика с отрядом (+ − × ÷), здоровье, пушки, усиления и задачки. Данные усилений и вопросов — в gates.js.
-// kind: 'add' (±N бойцов; fix — пример вместо числа), 'mul' (×/÷, val — индекс в MUL_TXT), 'hp' (±% здоровья), 'gun' (оружие под замком), 'roul' (рулетка),
+// kind: 'add' (±N бойцов; fix — пример вместо числа), 'mul' (×/÷, val — индекс в MUL_TXT), 'hp' (±% здоровья), 'gun' (оружие), 'roul' (рулетка),
 //       'buff' (усиление), 'light' (светофор: плюс и минус меняются местами), 'ans' (ответ на вопрос), 'shell' (напёрстки), 'code' (кодовый замок), 'slalom' (змейка)
 const MUL_TXT = ['÷3', '÷2', '×1', '×2', '×3'], MUL_K = [1 / 3, 0.5, 1, 2, 3];
 const GATE_LABEL = { add: 'БОЙЦЫ', mul: 'БОЙЦЫ', hp: 'ЗДОРОВЬЕ', gun: 'ОРУЖИЕ', roul: 'РУЛЕТКА', path: 'ТВОЙ ПУТЬ', need: 'ПРОВЕРКА ОТРЯДА', buff: 'УСИЛЕНИЕ', light: 'СВЕТОФОР', shell: 'НАПЁРСТКИ', code: 'КОД', slalom: 'ЗМЕЙКА', ans: 'ОТВЕТ' };
 const LOGIC = ['ans', 'shell', 'code', 'slalom']; // есть правильный и неправильный выбор
-const THRU = [...LOGIC, 'buff', 'light']; // пули пролетают насквозь
+// с какого расстояния ворота можно ломать. Дальше пули пролетают насквозь: иначе дальнобойная пушка разбила бы ворота раньше, чем успеешь выбрать
+const GATE_FROM = { gun: -70, roul: -30, path: -26, light: -24, need: -14 }, GATE_FAR = -34, LOGIC_FAR = -18;
+// прочность задачек — в секундах текущей стрельбы: там важна голова, а не прокачка
+const LOGIC_SEC = { ans: 0.8, code: 0.55, shell: 0.6, slalom: 0.3, light: 1.1, add: 0.8 };
+const gateThreat = (g) => !g.fix && !g.risk && (g.kind === 'mul' ? g.val < 2 : (g.kind === 'add' || g.kind === 'hp') && g.val < 0); // красные: разбей, или потеряешь
+const gateChoice = (g) => g.fix || LOGIC.includes(g.kind) || g.kind === 'light' || g.kind === 'path' || g.kind === 'need'; // доехали неразбитыми — сработают сами
+const gateArmor = (g) => (g.kind === 'light' && g.val < 0) || (g.kind === 'slalom' && !g.ok); // пули отскакивают
+const gateOpen = (g) => (g.kind === 'shell' ? !!g.q.sh.end : g.z > g.from) && g.born > 0.5;
+const gateFront = (g, d = 0.1) => Math.abs(heroX - g.x) <= g.w / 2 + d;
+// прочность обычных ворот — в секундах стрельбы при «нужной силе» уровня: прокачался — ломаешь быстрее
+function gateHp(g) {
+  if (g.fix || g.kind === 'light' || LOGIC.includes(g.kind)) return 0; // посчитаем, когда ворота подъедут
+  const n = Math.abs(g.val), k = g.kind, bad = gateThreat(g);
+  const sec = k === 'add' ? 0.7 + (bad ? 0.22 : 0.16) * n : k === 'mul' ? (bad ? 2 : g.val === 4 ? 2.4 : 1.7) : k === 'gun' ? 2.2 : { hp: 0.9, roul: 1.2, buff: 1, path: 0.6, need: 0.7 }[k];
+  return run.rec * EASE(run.L) * Math.min(sec, 2.6) * (g.risk ? 1.3 : 1) * (g.side ? 0.8 : 1);
+}
+function fireDps() { const st = runStats(), n = squad.length; return st.dmg * st.rate * run.multi + n * st.dmg * CFG.squadDmg * Math.min(1, Math.sqrt(8 / Math.max(8, n))) * Math.min(6, CFG.squadRate * Math.sqrt(st.rate / 3)); }
 const canGun = () => run.tier < 4 && !run.wp;
 // если надета пушка из магазина, оружие с ворот и бочек усиливает её: «ДРАКОН II», «ДРАКОН III»…
 const myGun = () => (run && run.gun && !run.wp ? gunById(run.gun) : null);
@@ -932,7 +983,6 @@ function makeGate() {
   return { g, pl, pr, top, topG, field, u, panel, postM: glow, cv, ctx: cv.getContext('2d'), tex, mat, on: false };
 }
 const gates = []; for (let i = 0; i < 28; i++) gates.push(makeGate());
-const gateShootable = (g) => !g.risk && !g.fix && g.lock <= 0 && g.val < g.max && (g.kind === 'add' || g.kind === 'mul' || g.kind === 'hp');
 const hpAmount = (g) => Math.round((g.val / 100) * (run ? run.maxHp : 100));
 function gateTxt(g) {
   if (g.txt) return g.txt;
@@ -982,13 +1032,34 @@ function gatePill(c, x, y, w, txt, k, col) { // плашка с надписью
   let s = 21; do { c.font = s + 'px "Russo One", Arial, sans-serif'; s--; } while (s > 11 && c.measureText(txt).width > w - 18);
   c.lineWidth = 4; c.strokeStyle = 'rgba(8,14,34,.7)'; if (k !== undefined) c.strokeText(txt, x, y + 1); c.fillStyle = '#fff'; c.fillText(txt, x, y + 1);
 }
+function gateBar(c, x, y, w, k, txt, col) { // прочность: полоска с числом
+  c.fillStyle = 'rgba(8,14,34,.88)'; rrect(c, x - w / 2, y - 30, w, 60, 16); c.fill();
+  if (k > 0) { c.fillStyle = col; rrect(c, x - w / 2 + 5, y - 25, Math.max(28, (w - 10) * clamp(k, 0, 1)), 50, 12); c.fill(); c.fillStyle = 'rgba(255,255,255,.28)'; rrect(c, x - w / 2 + 9, y - 21, Math.max(20, (w - 18) * clamp(k, 0, 1)), 14, 7); c.fill(); }
+  c.font = '52px "Russo One", Arial, sans-serif'; c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = 'rgba(8,14,34,.9)'; c.strokeText(txt, x, y + 3); c.fillStyle = '#fff'; c.fillText(txt, x, y + 3);
+}
+// трещины: лучи от четырёх попаданий и дуги между ними. Чем меньше прочности, тем больше видно
+function makeCracks(W) {
+  const out = [];
+  for (let s = 0; s < 4; s++) {
+    const cx = W * (0.16 + 0.68 * ((s * 0.62 + Math.random() * 0.3) % 1)), cy = 60 + Math.random() * 150, n = 7 + Math.floor(Math.random() * 3), rays = [];
+    for (let i = 0; i < n; i++) { let a = (i / n) * 6.283 + (Math.random() - 0.5) * 0.5, x = cx, y = cy; const p = [[x, y]]; for (let k = 3 + Math.floor(Math.random() * 3); k > 0; k--) { const d = 18 + Math.random() * 28; a += (Math.random() - 0.5) * 0.7; x += Math.cos(a) * d; y += Math.sin(a) * d; p.push([x, y]); } rays.push(p); }
+    for (let i = 0; i < n; i++) for (const q of [1, 2]) if (Math.random() < 0.75) rays.push([rays[i][q], rays[(i + 1) % n][q]]);
+    out.push(rays);
+  }
+  return out;
+}
+function drawCracks(c, g) {
+  const d = g.hpMax > 0 ? 1 - g.hp / g.hpMax : 0, n = d > 0 ? Math.min(4, 1 + Math.floor(d * 4.2)) : 0; if (!n) return;
+  c.lineJoin = c.lineCap = 'round';
+  for (const [w, col, o] of [[4, 'rgba(8,20,50,.4)', 2], [3.6, 'rgba(255,255,255,.95)', 0]]) { c.lineWidth = w; c.strokeStyle = col; c.beginPath(); for (let s = 0; s < n; s++) for (const p of g.crk[s]) p.forEach((q, i) => (i ? c.lineTo(q[0] + o, q[1] + o) : c.moveTo(q[0] + o, q[1] + o))); c.stroke(); }
+}
 const TONE = { good: ['#8fdcff', '#0a58e8'], bad: ['#ffa294', '#c8101e'], zero: ['#d3dae4', '#566274'], lock: ['#b4c0d0', '#2c3440'], risk: ['#ffcb7a', '#c83c00'], roul: ['#e6b4ff', '#6c20dc'], gold: ['#fff0a0', '#d68c00'], quiz: ['#b8c4ff', '#3c34d4'], green: ['#b4ffc4', '#08983c'] };
 function drawGate(g) {
   g.dirty = false; g.drawT = 0.08;
   const W = Math.round(g.w * 100), H = 290;
   if (g.cv.width !== W || g.cv.height !== H) { g.cv.width = W; g.cv.height = H; g.tex.dispose(); g.tex = new THREE.CanvasTexture(g.cv); g.tex.colorSpace = THREE.SRGBColorSpace; g.mat.map = g.tex; }
-  const c = g.ctx, X = W / 2, max = W - 44, pw = Math.min(W - 40, 330), k = g.kind;
-  const st = g.seen !== undefined && g.seen !== null ? (g.seen ? 'green' : 'bad') : g.risk ? 'risk' : LOGIC.includes(k) ? 'quiz' : k === 'roul' || k === 'path' ? 'roul' : k === 'gun' ? (g.lock > 0 ? 'lock' : 'gold') : g.fix ? 'quiz' : gateGood(g) ? 'good' : gateZero(g) ? 'zero' : 'bad';
+  const c = g.ctx, X = W / 2, max = W - 44, pw = Math.min(W - 40, 330), k = g.kind, threat = gateThreat(g);
+  const st = g.seen !== undefined && g.seen !== null ? (g.seen ? 'green' : 'bad') : g.risk ? 'risk' : LOGIC.includes(k) ? 'quiz' : k === 'roul' || k === 'path' ? 'roul' : k === 'gun' ? 'gold' : g.fix ? 'quiz' : gateGood(g) ? 'good' : gateZero(g) ? 'zero' : 'bad';
   let [a, b] = TONE[st];
   if (k === 'buff') { a = BUFFS[g.id].a; b = BUFFS[g.id].b; }
   if (k === 'code' && !g.seen && g.seen !== false) { a = SHAPES[g.ci].a; b = SHAPES[g.ci].b; }
@@ -996,42 +1067,37 @@ function drawGate(g) {
   if (k === 'shell' && g.open) [a, b] = g.ok ? TONE.gold : TONE.zero;
   g.u.uA.value.set(a); g.u.uB.value.set(b); g.postM.color.set(a);
   c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle';
-  const lab = g.risk ? '☠ РИСК' : k === 'gun' && myGun() ? 'ТВОЯ ПУШКА' : GATE_LABEL[k];
+  drawCracks(c, g);
+  const lab = g.risk ? '☠ РИСК' : threat ? '⚠ РАЗБЕЙ' : k === 'gun' && myGun() ? 'ТВОЯ ПУШКА' : GATE_LABEL[k];
   if (!LOGIC.includes(k)) { c.font = '20px "Russo One", Arial'; gatePill(c, X, 32, Math.min(W - 30, c.measureText(lab).width + 44), lab); }
-  if (k === 'path') { const p = PATHS[g.path]; c.font = '88px sans-serif'; c.fillText(p.icon, X, 104); gateText(c, p.name, X, 182, max, 50); gatePill(c, X, 246, pw, p.sub); }
-  else if (k === 'buff') { const q = BUFFS[g.id]; c.font = '96px sans-serif'; c.fillText(q.icon, X, 108); gateText(c, q.name, X, 186, max, 50); gatePill(c, X, 246, pw, q.t && g.id !== 'heal' ? q.sub + ' · ' + q.t + ' сек' : q.sub); }
-  else if (k === 'ans') gateText(c, g.txt, X, H / 2, max, 120, g.col);
-  else if (k === 'code') gateText(c, SHAPES[g.ci].s, X, H / 2 - 6, max, 190, '#fff');
-  else if (k === 'slalom') { gateText(c, g.ok ? '+1' : '−1', X, 118, max, 110); gatePill(c, X, 226, pw, g.ok ? 'СЮДА' : 'МИМО'); }
-  else if (k === 'shell') { if (g.open) { c.font = '150px sans-serif'; c.fillText(g.ok ? '🎁' : '💀', X, H / 2); } else gateText(c, '?', X, H / 2, max, 190); }
-  else if (k === 'gun' && myGun()) { const im = gunImg(run.gun), h = 118, w = h * (360 / 220); if (im) c.drawImage(im, X - w / 2, 46, w, h); else { c.font = '88px sans-serif'; c.fillText(myGun().i, X, 104); } gateText(c, gateTxt(g), X, 184, max, 42); }
-  else if (k === 'gun') { c.fillStyle = 'rgba(8,14,34,.8)'; iconGun(c, X + 4, 112, 2.5, g.tier); c.fillStyle = '#fff'; iconGun(c, X, 107, 2.5, g.tier); gateText(c, gateTxt(g), X, 180, max, 42); }
+  if (k === 'path') { const p = PATHS[g.path]; c.font = '78px sans-serif'; c.fillText(p.icon, X, 94); gateText(c, p.name, X, 158, max, 46); gatePill(c, X, 204, pw, p.sub); }
+  else if (k === 'buff') { const q = BUFFS[g.id]; c.font = '82px sans-serif'; c.fillText(q.icon, X, 96); gateText(c, q.name, X, 160, max, 46); gatePill(c, X, 204, pw, q.t && g.id !== 'heal' ? q.sub + ' · ' + q.t + ' сек' : q.sub); }
+  else if (k === 'ans') gateText(c, g.txt, X, 126, max, 120, g.col);
+  else if (k === 'code') gateText(c, SHAPES[g.ci].s, X, 122, max, 180, '#fff');
+  else if (k === 'slalom') gateText(c, g.ok ? '+1' : '−1', X, 122, max, 116);
+  else if (k === 'shell') { if (g.open) { c.font = '150px sans-serif'; c.fillText(g.ok ? '🎁' : '💀', X, H / 2); } else gateText(c, '?', X, 124, max, 180); }
+  else if (k === 'gun' && myGun()) { const im = gunImg(run.gun), h = 112, w = h * (360 / 220); if (im) c.drawImage(im, X - w / 2, 46, w, h); else { c.font = '84px sans-serif'; c.fillText(myGun().i, X, 100); } gateText(c, gateTxt(g), X, 186, max, 42); }
+  else if (k === 'gun') { c.fillStyle = 'rgba(8,14,34,.8)'; iconGun(c, X + 4, 110, 2.5, g.tier); c.fillStyle = '#fff'; iconGun(c, X, 105, 2.5, g.tier); gateText(c, gateTxt(g), X, 186, max, 42); }
   else {
     const big = gateTxt(g), hp = k === 'hp'; let s = 116; c.font = s + 'px "Russo One", "Arial Black", sans-serif';
     const iw = hp ? 84 : 102; while (s > 40 && c.measureText(big).width + iw > max) { s -= 4; c.font = s + 'px "Russo One", "Arial Black", sans-serif'; }
-    const tw = c.measureText(big).width, x0 = X - (iw + tw) / 2, y = k === 'need' ? 130 : 128;
+    const tw = c.measureText(big).width, x0 = X - (iw + tw) / 2, y = 124;
     c.fillStyle = 'rgba(8,14,34,.8)'; (hp ? iconHeart : iconSoldier)(c, x0 + 36, y + 7, 1.62); c.fillStyle = hp ? '#ff5d73' : '#fff'; (hp ? iconHeart : iconSoldier)(c, x0 + 33, y + 3, 1.55);
     gateText(c, big, x0 + iw + tw / 2, y, 1e4, s);
   }
-  if (g.lock > 0) {
-    c.strokeStyle = 'rgba(20,24,32,.6)'; c.lineWidth = 12; c.beginPath(); c.moveTo(18, 62); c.lineTo(W - 18, 208); c.moveTo(W - 18, 62); c.lineTo(18, 208); c.stroke();
-    c.font = '46px sans-serif'; c.fillText('🔒', W - 46, 78); gatePill(c, X, 246, pw, 'ВЗЛОМАЙ: ' + fmt(g.lock), g.lock / g.lockMax, '#f0b020');
-  } else if (gateShootable(g)) gatePill(c, X, 234, pw, (st === 'bad' ? 'ДО ПЛЮСА: ' : 'ЕЩЁ ') + Math.max(1, Math.ceil((g.step - g.prog) / Math.max(1, run ? run.lastDmg : 10))) + ' 🔫', g.prog / g.step, st === 'bad' ? '#ff6a5a' : '#38b8ff');
-  else if (g.risk) gatePill(c, X, 234, pw, 'И ПРИБЕЖИТ ОРДА');
-  else if (k === 'light') gatePill(c, X, 234, pw, 'СМЕНА', g.left, g.val > 0 ? '#38b8ff' : '#ff6a5a');
-  else if (k === 'need') gatePill(c, X, 240, Math.min(W - 40, 480), gateGood(g) ? 'ХВАТАЕТ — БУДЕТ НАГРАДА!' : 'НЕ ХВАТАЕТ — ПРИДЁТ ОРДА');
-  else if (k === 'gun') gatePill(c, X, 246, pw, 'ОТКРЫТО — ПРОХОДИ!');
-  else if (g.fix) gatePill(c, X, 234, pw, 'СКОЛЬКО БУДЕТ?');
-  else if (k === 'add' || k === 'mul' || k === 'hp') gatePill(c, X, 234, pw, 'МАКСИМУМ!');
+  if (g.risk && k !== 'gun') gatePill(c, X, 204, pw, 'И ПРИБЕЖИТ ОРДА');
+  else if (k === 'light') gatePill(c, X, 204, pw, 'СМЕНА', g.left, g.val > 0 ? '#38b8ff' : '#ff6a5a');
+  else if (k === 'need') gatePill(c, X, 204, Math.min(W - 40, 480), gateGood(g) ? 'ХВАТАЕТ — БУДЕТ НАГРАДА!' : 'НЕ ХВАТАЕТ — ПРИДЁТ ОРДА');
+  if (gateArmor(g)) gatePill(c, X, 254, pw, k === 'slalom' ? 'МИМО' : 'НЕ ПРОБИТЬ');
+  else if (g.hpMax > 0 && g.seen === null) gateBar(c, X, 255, k === 'need' ? Math.min(W - 40, 480) : pw, g.hp / g.hpMax, fmt(Math.max(1, Math.ceil(g.hp))), threat ? '#ff4a3a' : g.risk ? '#ff8a2a' : k === 'gun' ? '#f0a818' : st === 'quiz' || st === 'roul' ? '#8a5cff' : k === 'buff' ? b : '#1f8cff');
   g.tex.needsUpdate = true;
 }
 function spawnGate(o) {
   const g = gates.find((q) => !q.on); if (!g) return null;
-  Object.assign(g, { on: true, used: false, side: false, risk: false, kind: 'add', val: 0, tier: 1, prog: 0, lock: 0, lockMax: 1, moving: false, mph: Math.random() * 6, vals: null, rt: 0, ri: 0, pop: 0, dirty: true, w: R - 0.15, txt: '', fix: false, id: '', ok: null, q: null, seen: null, open: false, col: '', ci: 0, off: 0, per: 1, left: 1, last: false, row: 0, out: 0.35, born: 0, won: false, drawT: 0, dz: 0 }, o);
-  g.step = run.gateStep * (g.kind === 'add' ? 4 : g.kind === 'mul' ? 9 : g.kind === 'hp' ? 0.8 : 1);
-  g.max = g.kind === 'add' ? 25 : g.kind === 'mul' ? 4 : g.kind === 'hp' ? 60 : 0;
+  Object.assign(g, { on: true, used: false, side: false, risk: false, kind: 'add', val: 0, tier: 1, lock: 0, act: false, brk: false, moving: false, mph: Math.random() * 6, vals: null, rt: 0, ri: 0, pop: 0, dirty: true, w: R - 0.15, txt: '', fix: false, id: '', ok: null, q: null, seen: null, open: false, col: '', ci: 0, off: 0, per: 1, left: 1, last: false, row: 0, out: 0.35, born: 0, won: false, drawT: 0, dz: 0 }, o);
   if (g.kind === 'roul') { g.ri = 0; g.val = g.vals[0]; }
-  const w = g.w;
+  g.hp = g.hpMax = g.lock ? g.lock * EASE(run.L) : gateHp(g); g.from = g.fix || LOGIC.includes(g.kind) ? LOGIC_FAR : GATE_FROM[g.kind] || GATE_FAR; // прочность и откуда можно ломать
+  const w = g.w; g.crk = makeCracks(w * 100); g.field.visible = g.panel.visible = true;
   g.pl.position.x = -w / 2; g.pr.position.x = w / 2;
   g.top.scale.x = g.topG.scale.x = w; g.u.uW.value = w; g.u.uO.value = 1; g.u.uHit.value = 0;
   g.field.scale.set(w - 0.2, 2.9, 1); g.panel.scale.set(w - 0.2, 2.9, 1); g.field.position.y = g.panel.position.y = 1.72;
@@ -1097,11 +1163,11 @@ const SPEC = {
     shuffle(r, [{ kind: 'buff', id: a }, men ? { kind: 'add', val: 1 + Math.floor(r() * (2 + run.L / 8)) } : { kind: 'buff', id: pickBuff(a) }]).forEach((o, i) => spawnGate({ ...ln[i], z, q, ...o }));
   },
   expr() {
-    const e = makeExpr(run.r, run.L), ln = lanesOf(2), q = { text: e.neg ? 'ГДЕ ПОТЕРЯЕШЬ МЕНЬШЕ?' : 'ГДЕ БОЙЦОВ БОЛЬШЕ?', sub: 'посчитай пример на воротах' }, z = zFree(-52);
+    const e = makeExpr(run.r, run.L), ln = lanesOf(2), q = { text: e.neg ? 'ГДЕ ПОТЕРЯЕШЬ МЕНЬШЕ?' : 'ГДЕ БОЙЦОВ БОЛЬШЕ?', sub: 'посчитай и разбей эти ворота' }, z = zFree(-52);
     e.opts.forEach((o, i) => spawnGate({ ...ln[i], z, kind: 'add', fix: true, q, ...o }));
   },
   light() { // плюс и минус меняются местами
-    const n = 3 + Math.floor(run.r() * (2 + run.L / 10)), per = Math.max(0.75, 1.35 - run.L * 0.014), q = { text: '🚦 ПОЙМАЙ СИНИЙ', sub: 'плюс и минус меняются местами' }, z = zFree(-50);
+    const n = 3 + Math.floor(run.r() * (2 + run.L / 10)), per = Math.max(0.75, 1.35 - run.L * 0.014), q = { text: '🚦 БЕЙ ПО СИНИМ', sub: 'плюс и минус меняются местами' }, z = zFree(-50);
     lanesOf(2).forEach((l, i) => spawnGate({ ...l, z, kind: 'light', vals: [n, -n], val: i ? -n : n, off: i, per, q }));
   },
   quiz() {
@@ -1113,11 +1179,11 @@ const SPEC = {
     lanesOf(3).forEach((l, i) => { const g = spawnGate({ ...l, z, kind: 'shell', ok: i === win, open: true, q }); if (g) sh.g.push(g); });
   },
   slalom() { // четыре ряда подряд, в каждом один зелёный проход
-    const r = run.r, prize = rollPrize(true), q = { text: '🐍 ИДИ ПО ЗЕЛЁНЫМ', sub: 'все 4 подряд: ' + prizeTxt(prize), prize, good: 0 }, z = zFree(-50); let was = 1;
+    const r = run.r, prize = rollPrize(true), q = { text: '🐍 РАЗБИВАЙ ЗЕЛЁНЫЕ', sub: 'все 4 подряд: ' + prizeTxt(prize), prize, good: 0 }, z = zFree(-50); let was = 1;
     for (let k = 0; k < 4; k++) { let w = Math.floor(r() * 3); if (w === was) w = (w + 1) % 3; was = w; lanesOf(3).forEach((l, i) => spawnGate({ ...l, z: z - k * Math.max(8.5, 11 - run.L * 0.06), kind: 'slalom', ok: i === w, row: k, last: k === 3, q })); }
     slowRow(4);
   },
-  code() { // запомни три фигуры и пройди их по порядку
+  code() { // запомни три фигуры и разбей их по порядку
     const r = run.r, prize = rollPrize(true), seq = [0, 1, 2].map(() => Math.floor(r() * 4)), q = { text: '', sub: 'весь код: ' + prizeTxt(prize), prize, seq, good: 0, step: 0 }, z = zFree(-54);
     q.fn = () => (run.t - (q.t0 === undefined ? (q.t0 = run.t) : q.t0) < 3.2 ? 'ЗАПОМНИ: ' + seq.map((i) => `<i style="color:${SHAPES[i].c}">${SHAPES[i].s}</i>`).join(' ') : 'КОД: ' + seq.map((i, j) => (j < q.step ? '✔' : j === q.step ? '<i style="color:#ffd34a">?</i>' : '?')).join(' '));
     for (let k = 0; k < 3; k++) { const o = shuffle(r, [seq[k], ...shuffle(r, [0, 1, 2, 3].filter((i) => i !== seq[k])).slice(0, 2)]); lanesOf(3).forEach((l, i) => spawnGate({ ...l, z: z - k * 15, kind: 'code', ci: o[i], ok: o[i] === seq[k], row: k, last: k === 2, q })); }
@@ -1132,7 +1198,7 @@ function spawnGatesPattern(want) {
   const sd = r() < 0.5 ? [-1, 1] : [1, -1];
   const S2 = (side, o) => spawnGate(Object.assign({ x: side * (R / 2), w: half, z }, o));
   const around = (k) => Math.max(2, Math.round(sq * k * (0.75 + r() * 0.6))); // число «рядом» с текущим отрядом
-  const small = () => 1 + Math.floor(r() * (2 + L / 6));
+  const small = () => 1 + Math.floor(r() * (2 + L / 6)), gain = () => small() + (L < 5 ? 2 : 0); // на первых уровнях синие ворота щедрее: отряд ещё маленький
   run.gateN++;
   if (!want && L >= 4) { // усиления и задачки встречаются на любом уровне
     const q = r();
@@ -1141,7 +1207,7 @@ function spawnGatesPattern(want) {
   }
   if (SPEC[want]) { SPEC[want](); return; }
   if (run.feats.includes('solo')) { // отряда нет: лечение, пушка или здоровье с риском
-    if (canGun() && r() < 0.5) { const lk = run.rec * 2.5 * (run.tier + 1); S2(sd[0], { kind: 'gun', tier: run.tier + 1, lock: lk, lockMax: lk }); S2(sd[1], { kind: 'hp', val: 15 }); }
+    if (canGun() && r() < 0.5) { const lk = run.rec * 2.5 * (run.tier + 1); S2(sd[0], { kind: 'gun', tier: run.tier + 1, lock: lk }); S2(sd[1], { kind: 'hp', val: 15 }); }
     else { S2(sd[0], { kind: 'hp', val: 20 }); S2(sd[1], { kind: 'hp', val: 45, risk: true }); }
     return;
   }
@@ -1155,24 +1221,24 @@ function spawnGatesPattern(want) {
   if (roll < 0.2) { // «+N» или «×2»: при маленьком отряде выгоднее плюс, при большом — умножение
     S2(sd[0], { kind: 'add', val: around(1) }); S2(sd[1], { kind: 'mul', val: 3 });
   } else if (roll < 0.34) { // плюс или минус — разминка
-    S2(sd[0], { kind: 'add', val: small() }); S2(sd[1], { kind: 'add', val: -small() });
+    S2(sd[0], { kind: 'add', val: gain() }); S2(sd[1], { kind: 'add', val: -small() });
   } else if (roll < 0.46) { // «÷2» или «−N»: что из двух зол меньше
     S2(sd[0], { kind: 'mul', val: 1 }); S2(sd[1], { kind: 'add', val: -around(0.5) });
   } else if (roll < 0.56) { // здоровье или бойцы
-    S2(sd[0], { kind: 'hp', val: 25 + Math.floor(r() * 4) * 5 }); S2(sd[1], { kind: 'add', val: small() });
-  } else if (roll < 0.67) { // пушка под замком или бойцы даром
+    S2(sd[0], { kind: 'hp', val: 25 + Math.floor(r() * 4) * 5 }); S2(sd[1], { kind: 'add', val: gain() });
+  } else if (roll < 0.67) { // крепкие ворота с пушкой или бойцы попроще
     if (canGun()) {
       const lk = run.rec * 3 * (run.tier + 1);
-      S2(sd[0], { kind: 'gun', tier: run.tier + 1, lock: lk, lockMax: lk }); S2(sd[1], { kind: 'add', val: small() });
+      S2(sd[0], { kind: 'gun', tier: run.tier + 1, lock: lk }); S2(sd[1], { kind: 'add', val: gain() });
     } else { S2(sd[0], { kind: 'mul', val: 3 }); S2(sd[1], { kind: 'hp', val: -20 }); }
-  } else if (roll < 0.75) { // на всю ширину: не обойти, только дострелять минус
+  } else if (roll < 0.75) { // на всю ширину: не обойти, только разбить
     spawnGate({ x: 0, w: R * 2 - 0.1, z, kind: 'add', val: -(2 + Math.floor(r() * (2 + L / 6))) });
   } else if (roll < 0.84) { // «×3» или большое «+N»
     S2(sd[0], { kind: 'mul', val: r() < 0.3 ? 4 : 3 }); S2(sd[1], { kind: 'add', val: around(1.4) });
   } else if (roll < 0.92) { // ездящие ворота ×2
     spawnGate({ x: 0, w: 2.6, z, kind: 'mul', val: 3, moving: true });
-  } else { // рулетка бойцов или потеря здоровья
-    S2(sd[0], { kind: 'roul', vals: [-3, 5, -1, 8, -5, 3, 10] }); S2(sd[1], want ? { kind: 'add', val: 1 } : { kind: 'hp', val: -15 });
+  } else { // рулетка бойцов (разбил — всегда плюс, вопрос какой) или потеря здоровья
+    S2(sd[0], { kind: 'roul', vals: [1, 5, 2, 8, 3, 10, 4] }); S2(sd[1], want ? { kind: 'add', val: 1 } : { kind: 'hp', val: -15 });
   }
 }
 // напёрстки: закрыли, потом меняем местами по двое
@@ -1184,41 +1250,41 @@ function moveShell(q, z, dt) {
   sh.k = Math.min(1, sh.k + dt / sh.d); const e = sh.k * sh.k * (3 - 2 * sh.k), h = Math.sin(sh.k * Math.PI) * 1.5;
   sh.a.x = lerp(sh.ax, sh.bx, e); sh.b.x = lerp(sh.bx, sh.ax, e); sh.a.dz = h; sh.b.dz = -h;
 }
+// пуля попала в ворота: трещина и минус прочность. Выбор делает герой: шальные пули отряда соседние ворота не ломают
 function gateHit(g, dmg, bx, bz) {
-  g.pop = 0.1;
-  if (g.lock > 0) {
-    g.lock -= dmg; g.dirty = true; sfx.tick();
-    if (g.lock <= 0) { g.lock = 0; sfx.unlock(); burst(g.x, 1.6, g.z, 0xffd060, 18, 6); floater('ОТКРЫТО!', g.x, 2.6, g.z, 'big'); track('unlock', 1); }
-    return;
-  }
-  if (!gateShootable(g)) return;
-  g.prog += dmg; g.dirty = true;
-  let up = 0;
-  while (g.prog >= g.step && g.val < g.max) {
-    g.prog -= g.step; const was = gateGood(g);
-    g.val = Math.min(g.max, g.val + (g.kind === 'hp' ? 5 : 1)); up++;
-    if (!was && gateGood(g)) gateFlip(g);
-  }
-  if (g.val >= g.max) g.prog = 0;
-  if (up && thr('gup' + gates.indexOf(g), 120)) {
-    sfx.up(); g.pop = 0.2;
-    const t = g.kind === 'mul' ? MUL_TXT[g.val] : g.kind === 'hp' ? '+' + Math.round(((5 * up) / 100) * run.maxHp) + ' ❤' : '+' + up;
-    floater(t, bx, 2.4, bz, gateGood(g) ? 'g' : 'r');
-  }
+  if (gateArmor(g)) { if (thr('garm', 160)) { sfx.tick(); burst(bx, 1.5, bz, 0xffd0c0, 3, 5); } return; }
+  if (!gateThreat(g) && !gateFront(g, 0.6)) return;
+  g.pop = Math.max(g.pop, 0.05); g.dirty = true; g.hp -= dmg; sfx.crack();
+  if (thr('gchip', 60)) burst(bx, 1.2 + Math.random(), bz, g.u.uA.value.getHex(), 2, 5, 14, 0.5);
+  if (g.hp <= 0) breakGate(g);
 }
-function gateFlip(g) {
-  sfx.flip(); haptic('light'); track('flip', 1);
-  burst(g.x, 1.6, g.z, 0x8fd0ff, 22, 7); burst(g.x, 1.6, g.z, 0xffffff, 10, 5);
-  floater('ПЕРЕВОРОТ!', g.x, 3.1, g.z, 'big');
+function breakGate(g) {
+  g.hp = 0; g.used = g.brk = true; g.out = 0.5; g.field.visible = g.panel.visible = false; // стекло разлетелось, рамка уходит под землю
+  shatter(g); sfx.glass(); shake = Math.max(shake, 0.16);
+  if (run.state !== 'fight') return;
+  if (gateThreat(g)) { track('flip', 1); haptic('light'); sfx.up(); floater('РАЗБИТО!', g.x, 2.6, g.z, 'big'); return; }
+  if (g.kind === 'gun') track('unlock', 1);
+  applyGate(g);
 }
-function setSquad(n) {
+// ворота, которые герой сейчас ломает: отряд помогает бить по ним же
+const AIM = { x: 0, z: 0 };
+function focusGate() {
+  let b = null; if (heroX > R + 0.2) return b;
+  for (const g of gates) if (g.on && !g.used && g.act && !g.side && !gateArmor(g) && gateFront(g, 0) && (!b || g.z > b.z)) b = g;
+  return b;
+}
+function aimGate(t, g, x, z0, range) { // зомби ближе ворот — сначала он; иначе бьём в ворота, даже если зомби виден за стеклом
+  if (!g || z0 - g.z > range || (t && t.z > g.z)) return t;
+  const w = Math.max(0, g.w / 2 - 0.35); AIM.x = clamp(x, g.x - w, g.x + w); AIM.z = g.z; return AIM;
+}
+function setSquad(n, g) { // g — разбитые ворота: новые бойцы выбегают прямо из них
   n = clamp(Math.round(n), 0, CFG.maxSquad);
-  const d = n - squad.length;
-  if (d > 0) { addSoldiers(d, heroX, 0); sfx.recruit(); track('ally', d); }
+  const d = n - squad.length, far = g && g.brk && !g.side;
+  if (d > 0) { addSoldiers(d, far ? g.x : heroX, far ? g.z : 0); sfx.recruit(); track('ally', d); }
   else for (let i = 0; i < -d; i++) killSoldier(true);
 }
 function applyGate(g) {
-  for (const q of gates) if (q.on && q !== g && !q.side && !g.side && Math.abs(q.z - g.z) < 0.6) { q.used = true; if (LOGIC.includes(q.kind) && q.ok) { q.seen = true; drawGate(q); } } // прошла одни — вторые из пары уже не считаются
+  for (const q of gates) if (q.on && q !== g && !q.side && !g.side && Math.abs(q.z - g.z) < 0.6) { q.used = true; if (LOGIC.includes(q.kind) && q.ok) { q.seen = true; drawGate(q); } } // одни сработали — вторые из пары уже не считаются
   g.won = true; g.u.uHit.value = 0.8;
   if (LOGIC.includes(g.kind)) {
     const q = g.q; g.seen = g.ok; g.open = false; drawGate(g); sfx.gate(g.ok); haptic(g.ok ? 'light' : 'heavy');
@@ -1243,11 +1309,11 @@ function applyGate(g) {
     else { toast('❌ НЕ ХВАТИЛО ' + (g.need - squad.length), 'bad'); riskWave(); }
     return;
   }
-  if (g.lock > 0) { g.won = false; toast('🔒 ЗАКРЫТО', 'bad'); sfx.no(); return; }
   const before = squad.length, good = gateGood(g);
+  if (g.brk && g.kind !== 'gun') floater(g.fix ? (g.val > 0 ? '+' : '−') + Math.abs(g.val) : gateTxt(g), g.x, 2.5, g.z, good ? 'big' : 'r');
   let txt = ''; const full = (n) => (n > CFG.maxSquad ? ' МАКС' : '');
-  if (g.kind === 'add' || g.kind === 'roul' || g.kind === 'light') { setSquad(before + g.val); txt = (g.fix ? g.txt + ' = ' + String(g.val).replace('-', '−') + ' · 👥 ' : before + ' ' + (g.val >= 0 ? '+ ' : '− ') + Math.abs(g.val) + ' = 👥 ') + squad.length + full(before + g.val); }
-  else if (g.kind === 'mul') { const k = MUL_K[g.val]; setSquad(k >= 1 ? Math.ceil(before * k) : Math.floor(before * k)); txt = before + ' ' + MUL_TXT[g.val] + ' = 👥 ' + squad.length + full(before * k); }
+  if (g.kind === 'add' || g.kind === 'roul' || g.kind === 'light') { setSquad(before + g.val, g); txt = (g.fix ? g.txt + ' = ' + String(g.val).replace('-', '−') + ' · 👥 ' : before + ' ' + (g.val >= 0 ? '+ ' : '− ') + Math.abs(g.val) + ' = 👥 ') + squad.length + full(before + g.val); }
+  else if (g.kind === 'mul') { const k = MUL_K[g.val]; setSquad(k >= 1 ? Math.ceil(before * k) : Math.floor(before * k), g); txt = before + ' ' + MUL_TXT[g.val] + ' = 👥 ' + squad.length + full(before * k); }
   else if (g.kind === 'hp') {
     const v = hpAmount(g); run.hp = clamp(run.hp + v, 1, run.maxHp); txt = (v > 0 ? '+' : '') + v + ' ❤';
     if (v < 0) { $('dmg').style.opacity = 1; setTimeout(() => ($('dmg').style.opacity = 0), 150); playAll('hit', 0.05, true); }
@@ -1296,13 +1362,33 @@ function makeBarrel(kind) {
   g.visible = false; scene.add(g);
   return { g, mat, ctx: cv.getContext('2d'), tex, icon, chute, kind, on: false, x: 0, z: 0, hp: 0, max: 0, shown: -1, flash: 0, tier: 1, count: 0, fall: 0 };
 }
+// особые цели глав 5 и 6: улей (пчёлы жалят зомби), цветок-лекарь (лечит босса, пока цел) и воздушный шарик с призом
+const PRIZE = [{ i: '🪙', c: 0xffd21f }, { i: '👥', c: 0x2fb4ff }, { i: '💥', c: 0xff3f5a }, { i: '❤️', c: 0xff7ac0 }, { i: '⚡', c: 0x9a5cff }];
+function makeSpecial(kind) {
+  const g = new THREE.Group(), icon = new THREE.Group(), chute = new THREE.Group(), add = (geo, col, x, y, z, o = {}) => { const m = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: col, shininess: 40, ...o })); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; }; let mat;
+  if (kind === 'hive') {
+    const b = add(new THREE.LatheGeometry([[0.62, 0], [0.8, 0.14], [0.76, 0.3], [0.86, 0.44], [0.8, 0.62], [0.82, 0.76], [0.7, 0.92], [0.7, 1.06], [0.5, 1.2], [0.48, 1.32], [0.2, 1.46], [0, 1.5]].map((p) => new THREE.Vector2(p[0], p[1])), 20), 0xf0ac2e, 0, 0.12, 0, { map: barrelTex }); mat = b.material;
+    add(new THREE.CylinderGeometry(0.9, 0.95, 0.14, 18), 0x7a4e2a, 0, 0.07, 0); const d = add(new THREE.SphereGeometry(0.2, 12, 8), 0x2a1708, 0, 0.42, 0.74); d.scale.z = 0.4;
+  } else if (kind === 'rose') {
+    add(new THREE.CylinderGeometry(0.09, 0.13, 1.5, 7), 0x3f8a32, 0, 0.75, 0); for (const s of [-1, 1]) { const l = add(new THREE.SphereGeometry(0.42, 8, 6), 0x55a53c, s * 0.42, 0.55, 0); l.scale.set(1, 0.22, 0.5); l.rotation.z = s * 0.5; }
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283, q = add(new THREE.SphereGeometry(0.36, 10, 7), i % 2 ? 0xe8286a : 0xff5a94, Math.cos(a) * 0.42, 1.75 + Math.sin(a) * 0.42, 0); q.scale.set(1, 1, 0.4); } mat = add(new THREE.SphereGeometry(0.34, 12, 8), 0xffd34a, 0, 1.75, 0.12).material;
+  } else {
+    const b = add(new THREE.SphereGeometry(0.72, 20, 14), 0xffffff, 0, 2.05, 0, { shininess: 110, specular: 0xaaaaaa }); b.scale.set(1, 1.2, 1); mat = b.material; const n = add(new THREE.ConeGeometry(0.12, 0.18, 8), 0xffffff, 0, 1.16, 0); n.material = mat; add(new THREE.CylinderGeometry(0.015, 0.015, 1, 4), 0xffffff, 0, 0.6, 0);
+  }
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })); plate.position.set(0, kind === 'hive' ? 2.1 : kind === 'rose' ? 2.75 : 2.05, kind === 'ball' ? 0.85 : 0.5); g.add(plate, icon, chute, makeShadow(kind === 'ball' ? 1 : 1.8));
+  g.visible = false; scene.add(g);
+  return { g, mat, ctx: cv.getContext('2d'), tex, icon, chute, kind, on: false, x: 0, z: 0, hp: 0, max: 0, shown: -1, flash: 0, tier: 1, count: 0, fall: 0, ph: 0, prize: 0 };
+}
 const barrels = [];
+for (let i = 0; i < 4; i++) barrels.push(makeSpecial('hive'), makeSpecial('rose')); for (let i = 0; i < 14; i++) barrels.push(makeSpecial('ball'));
 for (let i = 0; i < 4; i++) barrels.push(makeBarrel('gun'));
 for (let i = 0; i < 7; i++) barrels.push(makeBarrel('men'));
 for (let i = 0; i < 6; i++) barrels.push(makeBarrel('boom'));
 function drawBarrel(c) {
   const v = Math.max(0, Math.ceil(c.hp)); if (v === c.shown) return; c.shown = v;
   const x = c.ctx; x.clearRect(0, 0, 256, 128);
+  if (c.kind === 'ball') { x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '76px Arial'; x.fillText(PRIZE[c.prize].i, 128, 66); c.tex.needsUpdate = true; return; }
   x.fillStyle = 'rgba(0,0,0,0.65)'; rrect(x, 0, 0, 256, 128, 16); x.fill();
   x.fillStyle = c.kind === 'boom' ? '#ff6a3a' : '#ffc52e'; rrect(x, 10, 100, 236 * (c.hp / c.max), 16, 8); x.fill();
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
@@ -1311,7 +1397,7 @@ function drawBarrel(c) {
   } else if (c.kind === 'gun') {
     x.font = '50px "Russo One", Arial'; x.fillText(fmt(v), 128, 42);
     x.font = '20px "Russo One", Arial'; x.fillStyle = '#ffe08a'; x.fillText(wName(c.tier), 128, 84);
-  } else { x.font = '50px "Russo One", Arial'; x.fillText('💥 ' + fmt(v), 128, 46); }
+  } else { x.font = '50px "Russo One", Arial'; x.fillText({ hive: '🐝 ', rose: '🌹 ' }[c.kind] || '💥 ', 58, 46); x.fillText(fmt(v), 158, 46); }
   c.tex.needsUpdate = true;
 }
 function barrelGun(g, tier) { // над бочкой крутится то оружие, которое получишь
@@ -1327,8 +1413,9 @@ function spawnBarrel(kind, x, z, o = {}) {
     if (tier > 4) return;
     c.tier = tier; c.max = c.hp = run.rec * 3 * tier; barrelGun(c.icon, tier);
   } else if (kind === 'men') { c.count = o.count; c.max = c.hp = run.rec * 1.1 * o.count; }
-  else { c.max = c.hp = run.rec * 0.6; }
-  for (let k = 0; k < 3; k++) { const q = gates.find((w) => w.on && !w.used && w.side === x > R && Math.abs(w.z - z) < 2.2); if (!q) break; z = q.z - 3; } // не внутри ворот
+  else { c.max = c.hp = run.rec * ({ hive: 0.9, rose: 1.4, ball: 0.3 }[kind] || 0.6) * (kind === 'boom' ? 1 : EASE(run.L)); }
+  if (kind === 'ball') { c.prize = Math.floor(run.r() * PRIZE.length); c.ph = run.r() * 6.28; c.mat.color.setHex(PRIZE[c.prize].c); }
+  for (let k = 0; k < 3 && kind !== 'ball' && kind !== 'rose'; k++) { const q = gates.find((w) => w.on && !w.used && w.side === x > R && Math.abs(w.z - z) < 2.2); if (!q) break; z = q.z - 3; } // не внутри ворот
   c.on = true; c.x = x; c.z = z; c.shown = -1; c.flash = 0; c.fall = o.fall || 0;
   c.chute.visible = c.fall > 0;
   c.g.position.set(x, c.fall, z); c.g.visible = true; drawBarrel(c);
@@ -1371,12 +1458,12 @@ function wavePos(form, i, n, r) {
   return [(r() * 2 - 1) * W, z - r() * 10];
 }
 const CODE_TYPE = { R: 1, B: 2, X: 4, S: 6, M: 7, P: 9, H: 10, J: 11, A: 12 };
-const EASE = (L) => (L <= 30 ? 1 : 1 / (1 + (L - 30) * 0.045 + Math.max(0, L - 46) * 0.21)); // после 30-го отряд упирается в потолок скорострельности, поэтому враги растут медленнее
+const EASE = (L) => (L <= 30 ? 1 : 1 / (1 + (L - 30) * 0.045 + Math.max(0, L - 46) * 0.1 + Math.max(0, L - 60) * 0.17)); // после 30-го отряд упирается в потолок скорострельности, поэтому враги растут медленнее
 const HARD = (L) => (L < 4 ? 1.1 : 1.4 + Math.min(0.94, (L - 4) * 0.036)) * EASE(L); // чем дальше, тем крепче зомби
 // дорога опустела раньше времени — не ждём: сдвигаем следующие события ближе. На «продержись» таймер честный, поэтому там выбегает лишняя стая
 function keepBusy() {
   if (run.evi >= run.ev.length || run.t < 3) return;
-  if (zs.some((z) => z.on && !z.dying) || strikes.some((q) => q.on) || cars.some((q) => q.on)) return;
+  if (zs.some((z) => z.on && !z.dying) || strikes.some((q) => q.on) || cars.some((q) => q.on) || barrels.some((q) => q.on && q.kind === 'ball' && q.z < -8)) return;
   if (run.goal.t === 'hold') { if (run.bossT - run.t > 5 && run.t - run.fillT > 2) { run.fillT = run.t; execEvent({ c: Math.random() < 0.5 ? 'R' : 'W', n: 6 + Math.floor(run.L / 5), form: '<' }); } return; }
   const nx = run.ev[run.evi], gate = 'GYQ'.includes(nx.c), min = Math.max(run.t + 0.5, gate ? run.lastG + 3.4 : 0), d = nx.t - min;
   if (d > 0.3) { for (let i = run.evi; i < run.ev.length; i++) run.ev[i].t -= d; run.bossT -= d; }
@@ -1413,6 +1500,8 @@ function execEvent(e) {
   else if (c === 'U') { if (canGun()) spawnBarrel('gun', (r() < 0.5 ? -1 : 1) * (1 + r() * 1.6), SPZ() + 4); }
   else if (c === 'K') spawnBarrel('men', (r() < 0.5 ? -1 : 1) * (0.8 + r() * 1.9), SPZ() + 3, { count: 2 + Math.floor(r() * (2 + L / 12)) });
   else if (c === 'D') spawnBarrel('boom', (r() * 2 - 1) * (R - 1), SPZ() + 2);
+  else if (c === 'I') { spawnBarrel('hive', (r() < 0.5 ? -1 : 1) * (0.5 + r() * 2.2), SPZ() + 2); if (!run.seen.I) { run.seen.I = 1; floater('🐝 РАЗБЕЙ УЛЕЙ!', 0, 4.5, -14, 'big'); } }
+  else if (c === 'F') for (let i = 0; i < e.n; i++) spawnBarrel('ball', 0, -33 - i * 3.2);
   else if (c === 'C') spawnCar();
   else if (c === 'Z') strike({ x: (r() * 2 - 1) * (R - 1), z: r() < 0.45 ? 0 : -5 - r() * 18, r: 1.6, t: 1.5, dmg: 0.2, kind: 'bolt' });
   else if (c === 'N') for (let i = 0; i < e.n; i++) spawnCiv(i);
@@ -1425,12 +1514,12 @@ const T_NEW = { S: '🛡 ЩИТЫ!', M: '🪆 МАТРЁШКА!', P: '🤮 ПЛ�
 // боковая дорожка: бонусы (синие ворота, бочки) и ловушки (красные ворота, мины)
 function spawnSide() {
   const r = run.r, L = run.L, q = r(), z = zFree(SPZ() + 6, true);
-  if (q < 0.25) { // бонусные ворота: бойцы, ×2, здоровье, пушка под замком
+  if (q < 0.25) { // бонусные ворота: бойцы, ×2, здоровье, пушка
     const k = Math.floor(r() * 4), o = { x: SL_X, w: 3.0, z, side: true };
     if (k === 0) spawnGate(Object.assign(o, { kind: 'add', val: 2 + Math.floor(r() * (2 + L / 6)) }));
     else if (k === 1) spawnGate(Object.assign(o, { kind: 'mul', val: 3 }));
     else if (k === 2) spawnGate(Object.assign(o, { kind: 'hp', val: 35 }));
-    else if (canGun()) { const lk = run.rec * 2 * (run.tier + 1); spawnGate(Object.assign(o, { kind: 'gun', tier: run.tier + 1, lock: lk, lockMax: lk })); }
+    else if (canGun()) { const lk = run.rec * 2 * (run.tier + 1); spawnGate(Object.assign(o, { kind: 'gun', tier: run.tier + 1, lock: lk })); }
     else spawnGate(Object.assign(o, { kind: 'mul', val: 4 }));
   } else if (q < 0.45) { // ловушка: красные ворота (−бойцы, ÷2, −здоровье)
     const k = Math.floor(r() * 3), o = { x: SL_X, w: 3.0, z, side: true };
@@ -1452,7 +1541,7 @@ function updateGoal() {
   const g = run.goal, el = $('goal'); let t = '', warn = false, k = run.t / run.bossT;
   if (g.t === 'hold') { const s = Math.max(0, Math.ceil(run.bossT - run.t)); t = '⏱ Продержись ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); warn = s <= 10; }
   else if (g.t === 'save') { const left = g.total - g.miss - g.need; t = '🪖 Спасено ' + g.have + ' из ' + g.need + (g.miss ? ' · 💀 ' + g.miss : ''); warn = left <= 1; k = g.have / g.need; }
-  else if (g.t === 'kill') { t = (g.z === 12 ? '💰 Поймано ' : '🎯 Убито ' + g.w + ' ') + g.have + ' из ' + g.need + (g.miss ? ' · ушло ' + g.miss : ''); warn = g.z === 12 && g.total - g.miss - g.need <= 1; k = g.have / g.need; }
+  else if (g.t === 'kill') { t = (g.z === 12 ? '💰 Поймано ' : g.z === 20 ? '🎈 Сбито шариков ' : '🎯 Убито ' + g.w + ' ') + g.have + ' из ' + g.need + (g.miss ? ' · ушло ' + g.miss : ''); warn = (g.z === 12 || g.z === 20) && g.total - g.miss - g.need <= 1; k = g.have / g.need; }
   else if (g.t === 'quiz') { t = '🎓 Решено ' + g.have + ' из ' + g.need + (g.miss ? ' · ❌ ' + g.miss : ''); warn = g.total - g.miss - g.need <= 0; k = g.have / g.need; }
   // вопрос к ближайшим воротам
   let q = null, qz = -1e9; for (const x of gates) if (x.on && !x.used && x.q && x.z > qz) { qz = x.z; q = x.q; }
@@ -1576,14 +1665,14 @@ function syncHero() {
 function setHero() { syncHero(); }
 // сцена встречи: показываем один раз, когда открылся Рус, и ещё раз, когда они могут идти вместе
 function meet() {
-  const st = openStage(S.maxLevel); if (DEV || meetOn || st <= S.met) return;
+  const st = openStage(S.maxLevel, S.met); if (DEV || meetOn || st <= S.met) return;
   meetOn = st; syncHero(); // «уже показали» запишем только по нажатию кнопки: до этого могло не успеть загрузиться сохранение из облака
   const m = MEET[st]; $('meetT').textContent = m.t; $('meetX').innerHTML = m.x; $('meetGo').textContent = m.b; show('meet'); document.body.classList.add('meetm');
   sfx.win(); haptic('ok'); for (let i = 0; i < 4; i++) setTimeout(() => { if (meetOn) for (const c of st === 2 ? [0xff6aa8, 0xffc0dc] : [0xffd34a, 0x5ad1ff, 0x8dff6a]) burst((Math.random() - 0.5) * 2, 1.6 + Math.random(), 0.3, c, 14, 5); }, i * 350); if (st === 2) love.hearts();
 }
 function meetEnd(t) { S.met = Math.max(S.met, meetOn); save(); meetOn = 0; hide('meet'); document.body.classList.remove('meetm'); if (t) setTeam(t); else syncHero(); refreshMenu(); }
 function setTeam(t) {
-  if (!teamOpen(t, S.maxLevel)) { shopMsg('🔒 ' + LOCK_T[t]); sfx.no(); return; }
+  if (!teamOpen(t, S.maxLevel, S.met)) { shopMsg('🔒 ' + LOCK_T[t]); sfx.no(); return; }
   const go = () => { if (S.team !== t) { S.team = t; S.hero = t === 'rus' ? 'H_Rus' : 'H_Polinka'; save(); } syncHero(); if (mode === 'menu') refreshMenu(); };
   if (t === 'pol' || GL.H_Rus) { go(); return; }
   shopMsg('Рус уже идёт…'); loadGLB('H_Rus').then(go, () => { delete glP.H_Rus; shopMsg('Не получилось загрузить Руса. Проверь интернет.'); });
@@ -1620,9 +1709,11 @@ function heroFx(dt) {
 const corpses = []; // поверженный первый босс из пары
 const bubble = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0x6fc0ff, transparent: true, opacity: 0.28, depthWrite: false, toneMapped: false })); bubble.visible = false; scene.add(bubble);
 // грузовик-таран: собран из коробок, ведёт себя как босс, но не бьёт, а едет на рубеж
+const TAU = Math.PI * 2;
 class Truck {
-  constructor() {
-    this.g = new THREE.Group(); this.mats = []; this.truck = true;
+  constructor(look) {
+    this.g = new THREE.Group(); this.mats = []; this.truck = true; this.look = look;
+    if (look) { this.special(look); return; }
     const mat = (c) => { const m = new THREE.MeshLambertMaterial({ color: c }); this.mats.push(m); return m; }, body = mat(0x5a6048), rust = mat(0x8a4a2a), dark = mat(0x22262a), steel = mat(0x8a929a);
     const b = (sx, sy, sz, m, x, y, z, ry = 0) => { const q = new THREE.Mesh(gunBox, m); q.scale.set(sx, sy, sz); q.position.set(x, y, z); q.rotation.y = ry; q.castShadow = true; this.g.add(q); return q; };
     b(3.4, 2.9, 5.6, body, 0, 2.3, -3.2); b(3.1, 2.0, 2.0, rust, 0, 1.75, 0.6); b(2.7, 0.75, 0.1, dark, 0, 2.2, 1.63); b(3.5, 0.25, 5.8, dark, 0, 0.8, -2.4);
@@ -1632,22 +1723,53 @@ class Truck {
     const lm = new THREE.MeshBasicMaterial({ color: 0xff5a3a, toneMapped: false }); for (const x of [-1.15, 1.15]) b(0.45, 0.35, 0.08, lm, x, 1.35, 1.64);
     this.g.add(makeShadow(4.5));
   }
-  play() {} flash() {} update() {}
+  // газонокосилка (глава 5) и паровоз (глава 6): ездят и ломаются так же, как грузовик
+  special(look) {
+    const mat = (c) => { const m = new THREE.MeshLambertMaterial({ color: c }); this.mats.push(m); return m; }, put = (geo, m, x, y, z, sx, sy, sz, rx = 0, rz = 0, to = this.g) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.scale.set(sx, sy, sz); q.rotation.set(rx, 0, rz); q.castShadow = true; to.add(q); return q; };
+    const cyl = new THREE.CylinderGeometry(1, 1, 1, 18), dark = mat(0x22262a), steel = mat(0xb4bcc4), B = (m, x, y, z, sx, sy, sz, rx, rz, to) => put(gunBox, m, x, y, z, sx, sy, sz, rx, rz, to), Y = (m, x, y, z, r, h, rx, rz, to) => put(cyl, m, x, y, z, r, h, r, rx, rz, to), H = Math.PI / 2;
+    if (look === 'mower') {
+      const green = mat(0x3f9a3a), yel = mat(0xf4c21e), hay = mat(0x8fbf4a);
+      B(green, 0, 1.7, -0.6, 2.7, 1.3, 2.6); B(yel, 0, 2.42, -0.6, 2.75, 0.18, 2.65); B(dark, 0, 1.75, 0.72, 1.9, 0.8, 0.08); B(green, 0, 2.2, -3.6, 3.3, 2.5, 3.4); B(hay, 0, 3.6, -3.6, 2.9, 0.7, 3.0); for (const x of [-1.2, 1.2]) B(yel, x, 3.4, -1.9, 0.14, 2.4, 0.14); B(yel, 0, 4.65, -1.9, 2.9, 0.16, 1.7);
+      for (const x of [-1.75, 1.75]) { Y(dark, x, 1.15, -3.4, 1.15, 0.6, 0, H); Y(yel, x * 1.03, 1.15, -3.4, 0.55, 0.6, 0, H); Y(dark, x * 0.9, 0.65, 0.3, 0.65, 0.45, 0, H); B(yel, x * 1.12, 0.95, 1.6, 0.16, 0.5, 2.0); }
+      const r = (this.spin = new THREE.Group()); r.position.set(0, 0.95, 2.3); Y(steel, 0, 0, 0, 0.14, 4, 0, H, r); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; B(i % 2 ? steel : yel, 0, Math.sin(a) * 0.72, Math.cos(a) * 0.72, 3.8, 0.09, 0.34, -a, 0, r); } this.g.add(r);
+    } else {
+      const red = mat(0xd42a3c), gold = mat(0xf4c23a), blue = mat(0x3a4ab8);
+      Y(blue, 0, 2.2, -0.9, 1.15, 4.2, H); Y(gold, 0, 2.2, 1.2, 1.2, 0.16, H); Y(dark, 0, 2.2, 1.26, 0.95, 0.1, H); for (const z of [0.2, -1.2, -2.6]) Y(gold, 0, 2.2, z, 1.18, 0.12, H);
+      B(red, 0, 2.9, -4.3, 3.1, 3.6, 2.7); B(gold, 0, 4.8, -4.3, 3.6, 0.25, 3.2); B(dark, 0, 3.7, -2.92, 2.2, 1.0, 0.08); Y(dark, 0, 3.9, 0.5, 0.38, 1.5); Y(gold, 0, 4.7, 0.5, 0.62, 0.3); Y(gold, 0, 3.6, -1.4, 0.42, 0.7); B(red, 0, 1.05, -1.6, 2.7, 0.5, 6.4);
+      for (const x of [-1.4, 1.4]) for (const z of [0.4, -1.4, -3.4, -5]) { Y(red, x, 0.75, z, 0.75, 0.3, 0, H); Y(gold, x * 1.04, 0.75, z, 0.25, 0.32, 0, H); } for (let i = -3; i <= 3; i++) B(red, i * 0.42, 0.65, 2.1 - Math.abs(i) * 0.2, 0.2, 1.1, 0.2, -0.5);
+      const lm = new THREE.MeshBasicMaterial({ color: 0xfff0a0, toneMapped: false }), lamp = Y(lm, 0, 3.35, 1.35, 0.34, 0.2, H); lamp.castShadow = false; for (let i = 0; i < 8; i++) { const c = new THREE.Mesh(gunBox, new THREE.MeshBasicMaterial({ color: CONF[i % 4], toneMapped: false })); c.scale.setScalar(0.2); c.position.set(-1.6 + (i % 4) * 1.06, 4.98, i < 4 ? -2.9 : -5.7); this.g.add(c); }
+    }
+    this.g.add(makeShadow(4.5));
+  }
+  play() {} flash() {} update(dt) { if (this.spin && this.on) this.spin.rotation.x += (dt || 0) * (this.stall > 0 ? 2 : 13); }
   dispose() { scene.remove(this.g); }
+}
+// наряды боссов глав 5 и 6: венок, корона, клоунский колпак с носом, цилиндр. Крепятся к голове
+function bossHat(b, kind) {
+  let head = null; b.g.updateWorldMatrix(true, true); b.g.traverse((o) => { if (o.isBone && /Head$/.test(o.name)) head = o; }); if (!head) return;
+  let top = null; head.traverse((o) => { if (/HeadTop/.test(o.name)) top = o; });
+  const h = new THREE.Group(), put = (geo, col, x, y, z, sx = 1, sy = 1, sz = 1, basic) => { const q = new THREE.Mesh(geo, basic ? new THREE.MeshBasicMaterial({ color: col, toneMapped: false }) : new THREE.MeshPhongMaterial({ color: col, shininess: 40 })); q.position.set(x, y, z); q.scale.set(sx, sy, sz); q.castShadow = true; h.add(q); return q; };
+  const ball = new THREE.SphereGeometry(1, 12, 8), cyl = new THREE.CylinderGeometry(1, 1, 1, 18), cone = new THREE.ConeGeometry(1, 1, 18), ring = (n, r, f) => { for (let i = 0; i < n; i++) { const a = (i / n) * TAU; f(Math.sin(a) * r, Math.cos(a) * r, i); } };
+  if (kind === 'wreath') ring(10, 0.5, (x, z, i) => { put(ball, [0xe8286a, 0xff8ab8, 0xffffff][i % 3], x, 0.02, z, 0.19, 0.15, 0.19); put(ball, 0x4a9a3a, x * 1.1, -0.1, z * 1.1, 0.15, 0.07, 0.15); });
+  else if (kind === 'crown') { put(cyl, 0xffc62a, 0, 0.06, 0, 0.52, 0.24, 0.52); ring(8, 0.46, (x, z, i) => { put(cone, 0xffc62a, x, 0.34, z, 0.13, 0.42, 0.13); put(ball, i % 2 ? 0xff3f6a : 0x4ac0ff, x, 0.58, z, 0.075, 0.075, 0.075, true); }); }
+  else if (kind === 'clown') { put(cone, 0xff4f8a, 0, 0.55, 0, 0.42, 1.15, 0.42); for (const y of [0.25, 0.6]) put(ball, 0xffd34a, 0, y, 0.36 - y * 0.25, 0.1, 0.1, 0.1); put(ball, 0xffffff, 0, 1.18, 0, 0.17, 0.17, 0.17); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) put(ball, [0xff7a1a, 0xffa01a, 0xff5a1a][i], s * (0.42 + i * 0.06), 0.02 - i * 0.2, -0.05, 0.24, 0.22, 0.24); }
+  else if (kind === 'top') { put(cyl, 0x1a1426, 0, 0.02, 0, 0.78, 0.07, 0.78); put(cyl, 0x1a1426, 0, 0.5, 0, 0.47, 0.95, 0.47); put(cyl, 0xd4263c, 0, 0.16, 0, 0.485, 0.2, 0.485); }
+  else { put(cyl, 0xd4263c, 0, -0.06, 0, 0.5, 0.18, 0.5); put(ball, 0xffd34a, 0, -0.06, 0.48, 0.14, 0.14, 0.08, true); } // повязка силача
+  const at = top || head, q = new THREE.Vector3(), r = new THREE.Quaternion(), w = new THREE.Vector3(); at.updateWorldMatrix(true, false); at.matrixWorld.decompose(q, r, w); h.scale.setScalar(1 / w.x); at.add(h); b.hat = h;
 }
 function spawnBoss(o) {
   const L0 = run.L, big = L0 % 5 === 0, tr = o.tr || [];
-  boss = o.truck ? new Truck() : new Unit(GL[big ? 'B_Warrok' : 'B_Mutant'], big ? 5.2 : 4.2, BOSS_CLIPS);
-  boss.tr = tr; boss.next = o.next || null; boss.sum = o.sum; boss.immune = false; boss.guards = []; boss.shN = 0; boss.throwT = 3; boss.slamT = 5; boss.blinkT = 5; boss.boltT = 2; boss.stall = 0; boss.part = 4;
+  boss = o.truck ? new Truck(o.look) : new Unit(GL[big ? 'B_Warrok' : 'B_Mutant'], big ? 5.2 : 4.2, BOSS_CLIPS);
+  boss.tr = tr; boss.next = o.next || null; boss.sum = o.sum; boss.immune = false; boss.guards = []; boss.shN = 0; boss.throwT = 3; boss.slamT = 5; boss.blinkT = 5; boss.boltT = 2; boss.roseT = 2.5; boss.stall = 0; boss.part = 4;
   boss.z = o.truck ? -62 : -clamp(runStats().range + 20, 50, 74); // выходит недалеко от зоны огня, чтобы не ждать
-  boss.g.position.set(0, 0, boss.z); scene.add(boss.g);
+  boss.g.position.set(0, 0, boss.z); scene.add(boss.g); if (o.hat) bossHat(boss, o.hat);
   boss.base = 'walk'; boss.play('walk', 0);
-  boss.hp = boss.max = run.rec * CFG.bossHp * (o.truck ? 0.6 : big ? 1.4 : 1) * (o.k || 1) * (o.truck ? EASE(L0) : L0 < 5 ? 1 : 1 + Math.min(0.5, L0 * 0.016)) * EASE(L0) * (L0 > 45 && big ? 0.65 : 1);
+  boss.hp = boss.max = run.rec * CFG.bossHp * (o.truck ? 0.6 : big ? 1.4 : 1) * (o.k || 1) * (o.truck ? EASE(L0) : L0 < 5 ? 1 : 1 + Math.min(0.5, L0 * 0.016)) * EASE(L0) * (L0 >= 45 && big ? 0.65 : 1);
   boss.fl = 0; boss.on = true;
   boss.big = big; boss.summonT = 3; boss.chargeT = tr.includes('charge') ? (big ? 6 : 8) : 1e9; boss.wind = 0; boss.rush = 0; boss.enraged = false;
   const name = o.name || BOSS_NAMES[(run.L * 3) % BOSS_NAMES.length];
   $('bName').textContent = name; $('bossBar').classList.remove('hidden');
-  banner((o.truck ? '🚛 ' : '💀 ') + name, o.truck ? 'взорви его до мешков' : big ? 'ГЛАВНЫЙ БОСС' : 'БОСС УРОВНЯ');
+  boss.title = o.truck ? name[0] + name.slice(1).toLowerCase() : ''; banner((o.icon || (o.truck ? '🚛' : '💀')) + ' ' + name, o.truck ? 'взорви его до мешков' : big ? 'ГЛАВНЫЙ БОСС' : 'БОСС УРОВНЯ');
   shake = 0.6; sfx.roar(); haptic('heavy');
 }
 // на уровнях с задачками ворота приезжают и во время боя с боссом: верный ответ бьёт по нему
@@ -1678,7 +1800,7 @@ function updateBoss(dt) {
       boss.summonT -= dt; if (boss.summonT <= 0) { boss.summonT = 5; bossPack(3 + Math.floor(L / 8)); }
       if (boss.stall > 0) boss.stall -= dt; else boss.z += (boss.z > -14 ? 1.15 : 2.1) * bd;
       X.y = Math.abs(Math.sin(run.t * 14)) * (boss.stall > 0 ? 0.02 : 0.05); if (Math.random() < 0.15) puff(X.x + 1.4, 3.6, boss.z - 5, 1);
-      if (boss.z >= -3.2) { shake = 1; sfx.boom(); for (let i = 0; i < 6; i++) burst((i - 2.5) * 1.3, 1, -1, 0xc2ab7c, 10, 9); squad.length = 0; lose('Грузовик снёс рубеж. Бей по нему без остановки, а зомби оставь отряду.'); }
+      if (boss.z >= -3.2) { shake = 1; sfx.boom(); for (let i = 0; i < 6; i++) burst((i - 2.5) * 1.3, 1, -1, 0xc2ab7c, 10, 9); squad.length = 0; lose((boss.look ? boss.title + ': рубеж снесён.' : 'Грузовик снёс рубеж.') + ' Бей без остановки, а зомби оставь отряду.'); }
     } else {
       // ярость на половине здоровья
       if (!boss.enraged && boss.hp < boss.max * 0.5) {
@@ -1690,7 +1812,7 @@ function updateBoss(dt) {
         boss.summonT -= bd;
         if (boss.summonT <= 0 && boss.z < -6) {
           boss.summonT = (boss.big ? 4 : 6) / rage; const boom = has('boom'), sp = boom ? 4 : boss.sum;
-          bossPack((boom ? 2 : sp !== undefined ? 2 : 3) + Math.floor(L / (sp !== undefined ? 9 : 5)) + (boss.enraged ? 2 : 0), sp);
+          bossPack((boom ? 2 : sp !== undefined ? 2 : 3) + (sp !== undefined ? Math.floor(L / 9) : L > 40 ? 4 : Math.floor(L / 5)) + (boss.enraged ? 2 : 0), sp); // с 41-го стая меньше: иначе она закрывает босса целиком
           floater('ПРИЗЫВ!', X.x, 6, boss.z, 'r'); sfx.roar();
         }
       }
@@ -1698,6 +1820,13 @@ function updateBoss(dt) {
       if (has('shield')) {
         if (!boss.immune && boss.shN < 3 && boss.hp < boss.max * (0.75 - boss.shN * 0.25)) { boss.shN++; boss.guards = bossPack(2 + boss.shN, 6); if (boss.guards.length) { boss.immune = true; banner('🛡 ЩИТ!', 'убей охрану — щит пропадёт'); sfx.unlock(); } }
         if (boss.immune && !boss.guards.some((z) => z.on && !z.dying && z.type === 6)) { boss.immune = false; floater('ЩИТ УПАЛ!', X.x, 6, boss.z, 'big'); sfx.crate(); burst(X.x, 3, boss.z, 0x7cc4ff, 34, 9); }
+      }
+      // цветы-лекари: пока целы, босс лечится; герой должен отвлечься и сломать их
+      if (has('heal') && boss.z < -7) {
+        boss.roseT -= bd; const ro = barrels.filter((c) => c.on && c.kind === 'rose');
+        if (boss.roseT <= 0) { boss.roseT = 9 / rage; if (ro.length < 2) { const s0 = Math.random() < 0.5 ? -1 : 1; for (let i = ro.length; i < 2; i++) { const s = i ? -s0 : s0; spawnBarrel('rose', s * (1.5 + Math.random() * 1.3), -11 - Math.random() * 5); } floater('🌹 ЦВЕТЫ ЕГО ЛЕЧАТ!', 0, 4.5, -12, 'r'); sfx.no(); } }
+        for (const c of ro) { boss.hp = Math.min(boss.max, boss.hp + boss.max * 0.009 * bd); if (Math.random() < dt * 5) zap(c.x, 1.8, c.z, X.x, 2.6, boss.z, 0x6aff7a, 0.07, 0.25); }
+        if (ro.length && thr('heal', 900)) floater('+❤', X.x, 5.5, boss.z, 'g');
       }
       // камни по месту, где стоит Полинка
       if (has('throw') && boss.z < -5) { boss.throwT -= bd; if (boss.throwT <= 0) { boss.throwT = (boss.big ? 3 : 3.8) / rage; for (let i = 0; i < (boss.enraged ? 2 : 1); i++) strike({ x: clamp(heroX + (i ? (heroX > 0 ? -2.7 : 2.7) : 0), -3.4, 3.4), z: 0, r: 1.3, t: 1.4, dmg: 0.16, kind: 'rock', fx: X.x, fy: 4.5, fz: boss.z }); } }
@@ -1749,8 +1878,8 @@ function clearWorld() {
   for (const b of bs) if (b.on) { b.on = false; bMesh.setMatrixAt(b.i, ZERO); }
   bMesh.instanceMatrix.needsUpdate = true;
   for (const g of gates) { g.on = false; g.g.visible = false; } aura.visible = dome.visible = false;
-  for (const c of barrels) { c.on = false; c.g.visible = false; }
-  if (boss) { boss.dispose(); boss = null; } holeG.visible = false; if (run) run.hole = null;
+  for (const c of barrels) { c.on = false; c.g.visible = false; } bees.length = 0; beeIM.count = 0;
+  if (boss) { boss.dispose(); boss = null; } holeG.visible = metG.visible = false; if (run) run.hole = run.met = null; for (const a of zaps) if (a.t > 0) a.t = 1e-6; // старые лучи гаснут сразу
   for (const b of corpses) b.dispose(); corpses.length = 0; bubble.visible = false;
   for (const s of strikes) { s.on = false; s.g.visible = s.ball.visible = false; } for (const c of cars) { c.on = false; c.g.visible = c.lane.visible = false; } for (const c of civs) c.on = false; boltMesh.visible = false;
   squad.length = 0; dyingSq.length = 0; recruitsVis.length = 0;
@@ -1791,9 +1920,8 @@ function startLevel(L) {
     feats: featsOf(L), air: 0, bombs: [], gun: S.gun, gv: S.gun ? gunOn().v(gunS()) : 0, charge: 0, bossD: 0, gunN: 0, gunT: 0, shotN: 0, hole: null, bossDot: 0, gateN: 0, combo: 0, comboT: 0, maxCombo: 0, bonus: 0, elite: null, recruits: 0,
   };
   run.bossT = run.ev[run.ev.length - 1].t;
-  run.gateStep = run.rec * 1.5;
   if (run.goal.t === 'quiz') run.goal.total = run.ev.filter((e) => e.c === 'G' && SPEC[e.arg] && !['buff', 'light', 'expr'].includes(e.arg)).length;
-  else if (run.goal.t !== 'boss' && run.goal.t !== 'hold') { const c = run.goal.t === 'save' ? 'N' : { 9: 'P', 10: 'H', 12: 'A' }[run.goal.z]; run.goal.total = run.ev.reduce((a, e) => a + (e.c === c ? e.n : 0), 0); }
+  else if (run.goal.t !== 'boss' && run.goal.t !== 'hold') { const c = run.goal.t === 'save' ? 'N' : { 9: 'P', 10: 'H', 12: 'A', 20: 'F' }[run.goal.z]; run.goal.total = run.ev.reduce((a, e) => a + (e.c === c ? e.n : 0), 0); }
   if (run.wp) { run.multi = WP[run.wp].multi || 1; run.tier = WP[run.wp].tier; }
   if (lv.f.includes('solo')) run.mul = 1.7; // одна за всех: бьёт сильнее
   // особенности уровня
@@ -1808,7 +1936,7 @@ function startLevel(L) {
   mode = 'play';
   previewId = null;
   syncHero();
-  bMesh.material = run.gun ? bMat1 : bMat0;
+  bMesh.material = run.gun || run.wp === 'rocket' ? bMat1 : bMat0;
   heroX = heroTX = 0; for (const u of both()) { u.dead = false; u.base = 'fire'; u.play('fire', 0.2); u.setGun(run.tier); u.g.position.set(sideX(u), 0, 0); }
   const duo = S.team === 'duo'; run.duo = duo; run.lv10 = duo ? loveLv(S.love.xp) : 0; run.volT = 7; run.shooter = hero; // lv10 — уровень сердечка от 1 до 10, в одиночку 0
   $('hbLv').innerHTML = duo ? heartSVG(loveFill(S.love.xp), 26, run.lv10) : '';
@@ -1865,6 +1993,12 @@ const holeG = new THREE.Group(); holeG.visible = false; scene.add(holeG);
 holeG.add(new THREE.Mesh(new THREE.SphereGeometry(0.8, 20, 14), new THREE.MeshBasicMaterial({ color: 0x05010a, fog: false })));
 for (const [r, c, a] of [[1.25, 0xc07aff, 1.25], [1.6, 0xff7ad0, 1.5], [1.0, 0x7a5cff, 0.9]]) { const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.07, 6, 40), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); m.rotation.x = a; holeG.add(m); }
 const HOLE_R = 4.6;
+const metG = new THREE.Group(); metG.visible = false; scene.add(metG); // метеор: раскалённый камень
+metG.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 1), new THREE.MeshBasicMaterial({ color: 0xff8a2a, toneMapped: false, fog: false })), new THREE.Mesh(new THREE.DodecahedronGeometry(0.82, 0), new THREE.MeshBasicMaterial({ color: 0x3a2620, fog: false, wireframe: true })), new THREE.Mesh(new THREE.OctahedronGeometry(0.86, 0), new THREE.MeshBasicMaterial({ color: 0x4a3028, fog: false })));
+const RAINBOW = [0xff4a5e, 0xff9a3a, 0xffe14a, 0x6adf5a, 0x4ab8ff, 0xa86aff];
+// общий взрыв: доля накопленного урона делится на всех, кто рядом, поэтому в толпе он не разгоняется
+function gunBlast(near, bossIn, k) { const n = near.length + (bossIn ? 1 : 0); if (!n) return; const d = (run.charge * k) / n; run.charge = 0; for (const q of near) { q.flash = 0.06; hurtZ(q, d); } if (bossIn) hurtBoss(d); }
+const bossNear = (z, r) => !!(boss && boss.on && Math.abs(boss.z - z) < r);
 // dmg — урон самой пули: вся прибавка считается от него, поэтому в толпе она не разгоняется сверх задуманного
 function addDot(q, d, t, green) { q.dotT = t; q.dotD += d; q.dotC = green; }
 function gunHit(z, x, hz, dmg) { // z — зомби или null, если попали в босса
@@ -1880,12 +2014,31 @@ function gunHit(z, x, hz, dmg) { // z — зомби или null, если по�
     for (const q of nearZ(x, hz, 6.5, 3, z)) { bolt(px, 1.5, pz, q.x, 1.3, q.z, GUN_COL.tesla); px = q.x; pz = q.z; q.flash = 0.06; burst(q.x, 1.3, q.z, 0xcfe0ff, 3, 5); hurtZ(q, d); }
     if (boss && boss.on && Math.abs(boss.z - hz) < 7) { bolt(x, 1.5, hz, boss.g.position.x, 3, boss.z, GUN_COL.tesla); hurtBoss(d * 3); }
     if (thr('tesla', 300)) noise(0.08, 0.05, 4200, 3);
+  } else if (id === 'soap') {
+    if (!z || !z.on || z.dying || run.t < run.gunT) return; run.gunT = run.t + 1; z.pushT = 0.4; z.pushD = v * (z.type === 2 || z.type === 5 ? 0.5 : 1); burst(z.x, 1.2, z.z, 0xbff4ff, 9, 3, -3, 0.9, 1.7); burst(z.x, 1.4, z.z, 0xffb8e6, 4, 3, -3, 0.9, 1.4); if (thr('soap', 300)) tone(620, 0.14, 'sine', 0.05, 980);
+  } else if (id === 'pumpkin') {
+    if (run.t < run.gunT) return; run.gunT = run.t + 1.5; for (const [c, n] of [[0xff8c1a, 14], [0xffe04a, 6], [0x6adf5a, 5]]) burst(x, 1.3, hz, c, n, 8, 12, 0.7, 1.7); puff(x, 1.2, hz, 1.6); if (thr('pump', 300)) noise(0.16, 0.12, 420, 1);
+    gunBlast(nearZ(x, hz, 3, 6), bossNear(hz, 3), v);
+  } else if (id === 'disco') {
+    if (run.t < run.gunT) return; run.gunT = run.t + 6; let n = 0; for (const q of zs) if (q.on && !q.dying && q.z > -48) { q.danceT = v * (q.type === 2 || q.type === 5 ? 0.5 : 1); n++; if (n % 3 === 0) burst(q.x, 2, q.z, CONF[n % 4], 4, 5, 6, 0.8, 1.3); }
+    if (!n) return; floater('🕺 ДИСКО!', 0, 4, -10, 'big'); [392, 494, 587, 784].forEach((f, i) => tone(f, 0.1 + i * 0.09, 'square', 0.035)); haptic('light');
+  } else if (id === 'meteor') {
+    if (run.met || run.t < run.gunT || hz > -5) return; run.gunT = run.t + 5; run.met = { x: clamp(x, -2.4, 2.4), z: hz - 0.6, t: 0.7 }; tone(900, 0.7, 'sawtooth', 0.04, 160);
+  } else if (id === 'unicorn') {
+    if (run.t < run.gunT) return; run.gunT = run.t + v; RAINBOW.forEach((c, i) => { const q = (i - 2.5) * 0.62; zap(heroX + (i - 2.5) * 0.12, 1.5, -1, q, 1.1, -24, c, 0.34, 0.7); zap(q, 1.1, -24, q, 1.1, -46, c, 0.34, 0.7); burst(q, 1.6, -10 - i * 4, c, 6, 7, 6, 0.9, 1.5); });
+    floater('🦄 РАДУГА!', 0, 4, -9, 'big'); [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.12 + i * 0.1, 'triangle', 0.06)); haptic('medium'); run.hp = Math.min(run.maxHp, run.hp + run.maxHp * 0.05);
+    gunBlast(zs.filter((q) => q.on && !q.dying && q.z > -46), bossNear(-23, 23), 0.2);
   } else if (id === 'hole') {
     if (run.hole || run.t < run.gunT || hz > -7) return; run.gunT = run.t + v; run.hole = { x: clamp(x, -2.2, 2.2), z: hz - 1, t: 1.5 }; tone(120, 1.4, 'sine', 0.14, 420); floater('🌀 ЧЁРНАЯ ДЫРА', run.hole.x, 4, run.hole.z, 'big');
   }
 }
 function updateGunFx(dt) {
   if (run.bossDot > 0) { run.bossDot -= dt; if (boss && boss.on && run.state === 'fight') { const X = boss.g.position; if (Math.random() < 0.3) { if (run.gun === 'dragon') fire(X.x + (Math.random() - 0.5) * 1.5, 1 + Math.random() * 2, boss.z + 0.8, 1); else burst(X.x, 3, boss.z + 1, 0x8cff4a, 1, 3, -2); } const d = run.bossD * Math.min(1, dt / Math.max(dt, run.bossDot)); run.bossD -= d; hurtBoss(d); } }
+  const m = run.met; metG.visible = !!m;
+  if (m) { // метеор летит наискосок и падает в толпу
+    m.t -= dt; const k = Math.max(0, m.t) / 0.7; metG.position.set(m.x + k * 7, 0.6 + k * 15, m.z - k * 9); metG.rotation.set(run.t * 7, run.t * 5, 0); fire(metG.position.x, metG.position.y, metG.position.z, 3);
+    if (m.t <= 0) { run.met = null; metG.visible = false; boomT = 0.35; boomSprite.position.set(m.x, 1.5, m.z); boomLight.position.set(m.x, 2, m.z); sfx.boom(); shake = Math.max(shake, 0.4); haptic('medium'); for (const c of [0xff6a1a, 0xffd24a, 0x5a4038]) burst(m.x, 1, m.z, c, 16, 10, 10, 0.9, 1.8); for (let i = 0; i < 7; i++) fire(m.x + (Math.random() - 0.5) * 4, 0.3, m.z + (Math.random() - 0.5) * 4, 2); puff(m.x, 1, m.z, 3); if (run.state === 'fight') gunBlast(nearZ(m.x, m.z, 4, 99), bossNear(m.z, 6), run.gv); }
+  }
   const o = run.hole; holeG.visible = !!o; if (!o) return;
   o.t -= dt; const k = clamp((1.5 - o.t) * 4, 0, 1) * clamp(o.t * 5, 0.15, 1); holeG.position.set(o.x, 1.5, o.z); holeG.scale.setScalar(k * (1 + Math.sin(run.t * 20) * 0.05)); for (let i = 1; i < 4; i++) holeG.children[i].rotation.z += dt * (6 + i * 3);
   if (Math.random() < 0.6) { const a = Math.random() * 6.3; zap(o.x + Math.cos(a) * 3.4, 0.4 + Math.random() * 2, o.z + Math.sin(a) * 3.4, o.x + Math.cos(a) * 1.4, 1.5, o.z + Math.sin(a) * 1.4, 0xb67aff, 0.05, 0.2); }
@@ -1908,6 +2061,8 @@ function killZombie(z, byPlayer) {
     if (run.gun === 'confetti') for (const c of [0xff5fb8, 0xffe14a, 0x5ad1ff, 0x8dff6a]) burst(z.x, 1.5 * s, z.z, c, 3, 6, 7, 0.9, 1.3);
     run.kills++; sfx.kill(); track('kill', 1); gainExp(z.type === 5 ? 12 : z.type === 2 ? 4 : 1);
     run.combo++; run.comboT = 1.5; run.maxCombo = Math.max(run.maxCombo, run.combo); if (z.rich || run.richT > 0) run.bonus += run.killCoin;
+    if (run.gun === 'vamp' && run.kills % 10 === 0 && run.hp < run.maxHp && run.state === 'fight') { run.hp = Math.min(run.maxHp, run.hp + run.maxHp * run.gv); zap(z.x, 1.3, z.z, heroX, 1.4, -0.4, 0xff2a4e, 0.12, 0.3); floater('+' + Math.round(run.gv * 100) + '% ❤', heroX, 2.8, 0, 'g'); }
+    if (run.gun === 'pop' && run.kills % 4 === 0 && run.state === 'fight') { burst(z.x, 1.4 * s, z.z, 0xfff3cf, 14, 8, 12, 0.9, 1.9); burst(z.x, 1.4 * s, z.z, 0xffdf8a, 6, 7, 12, 0.9, 1.5); if (thr('pop', 120)) tone(700, 0.05, 'square', 0.05); gunBlast(nearZ(z.x, z.z, 3, 4, z), bossNear(z.z, 3), run.gv); }
     if (run.gun === 'piggy') { run.bonus += run.killCoin * run.gv; if (run.kills % 6 === 0) burst(z.x, 1.4, z.z, 0xffd34a, 5, 5); }
     if (run.combo % 15 === 0) { floater('КОМБО ×' + run.combo + '!', 0, 4, -8, 'big'); sfx.up(); run.bonus += run.killCoin * Math.round(run.combo / 5); }
     if (z.type === 5) eliteReward(z);
@@ -1966,8 +2121,8 @@ function finishRun() {
   if (!won && run.why) $('rTip').textContent = run.why;
   else if (won) $('rTip').textContent = L % 5 === 0 ? 'Главный босс повержен! Дальше будет жарче.' : '';
   else if (P < recShow(L)) $('rTip').innerHTML = `Твоя сила <b style="color:#ff6a6a">${fmt(P)}</b>, а тут нужно <b style="color:#3ddc84">${fmt(recShow(L))}</b>.<br>Прокачай урон, скорострельность и стартовый отряд.`;
-  else $('rTip').textContent = 'Стреляй в красные ворота, пока они не станут синими. Расстреливай бочки с бойцами — отряд решает всё.';
-  const ms = openStage(S.maxLevel), nw = !DEV && ms > S.met; $('rMain').textContent = nw ? MEET[ms].go + ' ▶' : won ? 'ПРОДОЛЖИТЬ ▶' : 'ЕЩЁ РАЗ'; if (nw) $('rTip').textContent = ms === 1 ? 'Главный босс повержен, и на рубеж пришёл Рус!' : 'Первая глава пройдена. Дальше они идут вместе!';
+  else $('rTip').textContent = 'Разбивай ворота выстрелами: синие дают бонус, красные надо сломать, пока не доехали. Бочки с бойцами тоже бей: отряд решает всё.';
+  const ms = openStage(S.maxLevel, S.met), nw = !DEV && ms > S.met; $('rMain').textContent = nw ? MEET[ms].go + ' ▶' : won ? 'ПРОДОЛЖИТЬ ▶' : 'ЕЩЁ РАЗ'; if (nw) $('rTip').textContent = ms === 1 ? 'Первая глава пройдена, и на рубеж пришёл Рус!' : 'Вторая глава пройдена. Дальше они идут вместе!';
   show('result');
 }
 
@@ -1983,13 +2138,14 @@ function aimTarget(x, z0, range) {
     if (!z.on || z.dying || z.z < z0 - range || z.z > z0) continue;
     if (Math.abs(z.x - x) < 1.6 && z.z > bz) { bz = z.z; best = z; }
   }
+  for (const c of barrels) if (c.on && (c.kind === 'ball' || c.kind === 'rose') && c.z > z0 - range && c.z < z0 - 1 && Math.abs(c.x - x) < 1.4 && c.z > bz) { bz = c.z; best = c; } // шарики и цветы босса герой выцеливает сам
   return best;
 }
 
 // цель на боковой дорожке: ближайшие ворота или бочка справа в зоне дальности
 function sideTarget(z0, range) {
   let best = null, bz = -1e9;
-  for (const g of gates) if (g.on && g.side && !g.used && (g.lock > 0 || gateShootable(g)) && g.z < z0 - 2 && g.z > z0 - range && g.z > bz) { bz = g.z; best = g; }
+  for (const g of gates) if (g.on && g.side && !g.used && g.act && g.z < z0 - 2 && g.z > z0 - range && g.z > bz) { bz = g.z; best = g; }
   for (const c of barrels) if (c.on && c.x > R && c.z < z0 - 2 && c.z > z0 - range && c.z > bz) { bz = c.z; best = c; }
   return best;
 }
@@ -2027,19 +2183,19 @@ function updateGame(dt) {
   if (run.state === 'fight' && run.hp < run.maxHp) { const md = Math.min(3, squad.reduce((a, s) => a + (s.role === 'medic' ? 1 : 0), 0)); if (md) { run.hp = Math.min(run.maxHp, run.hp + run.maxHp * 0.006 * md * dt); if (thr('med', 1600)) floater('+❤', heroX, 2.7, 0, 'g'); } }
   if (run.elite && !boss) { const e = run.elite; if (!e.on || e.dying || e.type !== 5) { run.elite = null; $('bossBar').classList.add('hidden'); } else { setW('bHp', e.hp / e.max); setTxt('bHpTxt', fmt(Math.max(0, e.hp))); } }
   // стрельба
-  const st = runStats(); run.lastDmg = st.dmg; duoSkills(dt, st);
+  const st = runStats(), fg = focusGate(); run.lastDmg = st.dmg; duoSkills(dt, st);
   if (run.state === 'fight') {
     run.shotT -= dt; let guard = 0;
     while (run.shotT <= 0 && guard++ < 4) {
       run.shotT += 1 / st.rate;
       const sh = (run.shooter = pal && run.shooter === hero ? pal : hero); // вдвоём стреляют по очереди: урон и число пуль как у одного, разница только в бонусах пары
       sh.g.updateMatrixWorld(true); sh.muzzle.getWorldPosition(V2);
-      const t = pickTarget(heroX, V2.z, st.range), n = run.multi, w = curW(), tri = run.buffs.triple > 0 ? 2 : 0, col = run.gun === 'confetti' ? CONF[run.shotN++ % 4] : GUN_COL[run.gun], twin = run.gun === 'twins', rail = run.gun === 'rail' && ++run.shotN % 5 === 0, dm = st.dmg * (twin ? (1 + run.gv) / 2 : rail ? run.gv : 1);
+      const t = aimGate(pickTarget(heroX, V2.z, st.range), fg, heroX, V2.z, st.range), n = run.multi, w = curW(), tri = run.buffs.triple > 0 ? 2 : 0, crit = run.gun === 'sniper' && Math.random() < run.gv, col = crit ? 0xffe14a : run.gun === 'confetti' || run.gun === 'unicorn' || run.gun === 'disco' || run.wp === 'rocket' ? CONF[run.shotN++ % 4] : GUN_COL[run.gun], twin = run.gun === 'twins', rail = run.gun === 'rail' && ++run.shotN % 5 === 0, dm = st.dmg * (twin ? (1 + run.gv) / 2 : rail ? run.gv : crit ? 3 : 1); if (crit && thr('crit', 260)) floater('🎯 ×3', heroX + 0.6, 3, -1, 'y');
       for (let i = 0; i < n + tri; i++) {
         const fan = i < n ? 0 : i === n ? -0.075 : 0.075, x = V2.x + (fan ? 0 : (i - (n - 1) / 2) * (run.wp ? 0.12 : 0.3)); // тройной выстрел — ещё две пули веером
         for (const dx of twin ? [-0.17, 0.17] : [0]) {
           const b = fireBullet(x + dx, V2.y, V2.z, dm, st.range, st.spread, t ? ((t.x - x) / Math.max(1, V2.z - t.z)) * CFG.bulletSpeed : 0, col);
-          if (b) { b.vx += fan * CFG.bulletSpeed; b.h = true; b.bomb = run.buffs.bomb > 0; b.rl = rail; b.pierce = rail ? 99 : Math.max(w.pierce || 0, run.buffs.pierce > 0 ? 3 : 0); b.fl = w.burn ? st.range : 0; if (rail) { const k = b.vx / CFG.bulletSpeed; zap(x, V2.y, V2.z, x + k * st.range, V2.y, V2.z - st.range, col, 0.2, 0.22); } }
+          if (b) { b.vx += fan * CFG.bulletSpeed; b.h = true; b.bomb = run.buffs.bomb > 0; b.rl = rail; b.pierce = rail ? 99 : Math.max(w.pierce || 0, run.buffs.pierce > 0 ? 3 : 0); b.fl = w.burn ? st.range : 0; b.sp = w.splash || 0; if (rail) { const k = b.vx / CFG.bulletSpeed; zap(x, V2.y, V2.z, x + k * st.range, V2.y, V2.z - st.range, col, 0.2, 0.22); } }
         }
       }
       if (w.burn) for (let i = 0; i < 2; i++) { const q = Math.random(); fire(V2.x + (Math.random() - 0.5) * (0.4 + q * 2), 0.5 + Math.random(), V2.z - 1 - q * st.range, 2); }
@@ -2054,7 +2210,7 @@ function updateGame(dt) {
       s.shotT -= dt;
       if (s.shotT <= 0) {
         s.shotT += 1 / srate * (0.85 + Math.random() * 0.3);
-        const t = pickTarget(s.x, s.z - 1, st.range);
+        const t = aimGate(pickTarget(s.x, s.z - 1, st.range), fg, s.x, s.z - 1, st.range);
         fireBullet(s.x + 0.15, 1.35, s.z - 0.8, sdmg, st.range, st.spread * 1.3, t ? ((t.x - s.x) / Math.max(1, s.z - t.z)) * CFG.bulletSpeed : 0);
         fired = true;
       }
@@ -2082,7 +2238,7 @@ function updateGame(dt) {
       if (z1 <= f && z0 >= bk && f > hz) { hz = f; hit = z; kind = 1; }
     }
     for (const g of gates) {
-      if (!g.on || g.used || g.fix || THRU.includes(g.kind) || Math.abs(b.x - g.x) > g.w / 2) continue;
+      if (!g.on || g.used || !g.act || Math.abs(b.x - g.x) > g.w / 2) continue;
       if (z1 <= g.z && z0 >= g.z && g.z > hz) { hz = g.z; hit = g; kind = 2; }
     }
     for (const c of barrels) {
@@ -2102,7 +2258,7 @@ function updateGame(dt) {
         hit.sh -= b.dmg; hit.flash = 0.04; if (Math.random() < 0.4) burst(b.x, 1.3, hz, 0xbfd6ee, 1, 4);
         if (hit.sh <= 0) { burst(hit.x, 1.2, hz, 0x9fb6cc, 12, 6); if (thr('shb', 250)) floater('🛡 СЛОМАН', hit.x, 2.7, hit.z, 'g'); sfx.unlock(); }
       } else if (kind === 1) {
-        hit.hp -= b.dmg; hit.z -= 0.1; if (run.wp === 'flame') hit.burn = 0.6;
+        hit.hp -= b.dmg * (hit.danceT > 0 ? 1.3 : 1); hit.z -= 0.1; if (run.wp === 'flame') hit.burn = 0.6;
         if (hit.hp <= 0) killZombie(hit, true); else hit.flash = 0.05;
         if (b.h && run.gun && run.state === 'fight') gunHit(hit, b.x, hz, b.dmg);
         if (b.rl) b.dmg *= 0.35; // луч слабеет с каждой целью
@@ -2126,6 +2282,7 @@ function updateGame(dt) {
         if (thr('bn', 90)) floater(fmt(b.dmg), boss.g.position.x + (Math.random() - 0.5) * 2, 4 + Math.random() * 1.5, boss.z + 1, 'w');
         if (hit.hp <= 0) bossDie(); else if (b.h && run.gun && run.state === 'fight') gunHit(null, b.x, hz, b.dmg);
       }
+      if (b.sp && kind !== 2 && run.state === 'fight') salute(b.x, hz, b.sp, b.dmg * 0.65, hit);
       if (b.bomb && (kind === 1 || kind === 4) && run.state === 'fight' && thr('bb', 420)) explode(b.x, hz, 0.55, 2.3, true);
       continue;
     }
@@ -2147,8 +2304,9 @@ function updateGame(dt) {
   for (const z of zs) {
     if (!z.on) continue;
     if (z.dying) { z.dt += dt; z.z -= dt * 1.0; if (z.burn > 0 && Math.random() < 0.3) fire(z.x, 0.5, z.z, 1); if (z.dt > 1.2) { z.on = false; zActive--; } continue; }
-    const T = ZT[z.type], fz = run.freeze > 0 ? 0.06 : z.slowT > 0 ? 1 - run.gv : 1; let sp = z.spd * fz;
+    const T = ZT[z.type], fz = run.freeze > 0 ? 0.06 : z.danceT > 0 ? 0 : z.slowT > 0 ? 1 - run.gv : 1; let sp = z.spd * fz;
     if (z.slowT > 0) z.slowT -= dt;
+    if (z.pushT > 0) { z.z -= (z.pushD * Math.min(dt, z.pushT)) / 0.4; z.pushT -= dt; }
     if (z.dotT > 0) { const d = z.dotD * Math.min(1, dt / z.dotT); z.dotD -= d; z.dotT -= dt; if (z.dotT <= 0) z.dotD = 0; if (z.dotC && Math.random() < 0.12) burst(z.x, 1.4, z.z, 0x8cff4a, 1, 1.5, -2, 0.6); if (hurtZ(z, d)) continue; }
     if (T.spit && z.z > z.stop) { sp = 0; z.ct -= dt * fz; if (z.ct <= 0 && run.state === 'fight') { z.ct = 3 + Math.random() * 1.6; strike({ x: heroX, z: 0, r: 1.25, t: 1.35, dmg: 0.13, kind: 'acid', fx: z.x, fy: 1.8, fz: z.z }); } }
     if (T.shaman && z.z > z.stop) { sp = 0; z.ct -= dt * fz; if (z.ct <= 0 && run.state === 'fight') { z.ct = 4.2; for (let i = 0; i < 2; i++) { const q = spawnZombie(clamp(z.x + (i ? 1.3 : -1.3), -R + 0.5, R - 0.5), z.z + 1.5, Math.random() < 0.5 ? 0 : 3, (z.max / T.hp) * 0.7, z.spd / T.spd, z.dmg / T.dmg); if (q) burst(q.x, 0.4, q.z, 0xc060ff, 8, 5); } floater('ВСТАНЬТЕ!', z.x, 3.2, z.z, 'r'); } }
@@ -2156,7 +2314,7 @@ function updateGame(dt) {
     z.z += sp * dt;
     z.x = clamp(z.x + clamp(heroX - z.x, -1, 1) * 0.18 * dt, -R + 0.4, R - 0.4);
     z.at += dt * Math.max(sp / 3, 0.2 * fz);
-    z.yaw = Math.atan2(heroX - z.x, -z.z) * 0.5;
+    z.yaw = Math.atan2(heroX - z.x, -z.z) * 0.5; if (z.danceT > 0) { z.danceT -= dt; z.at += dt * 1.3; z.yaw += Math.sin(run.t * 9 + z.ph) * 1.5; }
     if (z.flash > 0) z.flash -= dt;
     if (z.burn > 0) { z.burn -= dt; if (Math.random() < 0.4) fire(z.x, 1, z.z, 1); }
     if (z.z >= frontZ) {
@@ -2180,17 +2338,18 @@ function updateGame(dt) {
     if (!g.on) continue;
     g.z += CFG.scroll * dt;
     if (g.moving) { g.mph += dt * 1.6; g.x = Math.sin(g.mph) * (R - g.w / 2 - 0.1); }
-    if (g.kind === 'roul' && !g.used) { g.rt += dt; if (g.rt > 0.33) { g.rt = 0; g.ri = (g.ri + 1) % g.vals.length; g.val = g.vals[g.ri]; g.dirty = true; } }
+    if (g.kind === 'roul' && !g.used) { g.rt += dt; if (g.rt > 0.45) { g.rt = 0; g.ri = (g.ri + 1) % g.vals.length; g.val = g.vals[g.ri]; g.dirty = true; } }
     if (g.kind === 'need' && g.shown !== squad.length) { g.shown = squad.length; g.dirty = true; }
     if (g.kind === 'light' && !g.used) { const p = run.t / g.per, v = g.vals[(Math.floor(p) + g.off) % 2]; g.left = 1 - (p % 1); if (v !== g.val) { g.val = v; g.pop = 0.12; if (g.off === 0) sfx.tick(); } g.dirty = true; }
     if (g.kind === 'shell' && g.q.sh.g[0] === g && !g.used) moveShell(g.q, g.z, dt);
     g.pop = Math.max(0, g.pop - dt); g.born = Math.min(1, g.born + dt * 2.6); g.drawT -= dt;
     if (g.used) { // пройденные ворота вспыхивают и растворяются, вторые из пары уходят под землю
       g.out -= dt; const k = clamp(g.out / 0.35, 0, 1); g.u.uO.value = g.mat.opacity = k;
-      if (g.won) g.g.scale.set(1 + (1 - k) * 0.25, 1 + (1 - k) * 0.25, 1);
-      g.g.position.set(g.x, g.won ? 0 : (k - 1) * 4.2, g.z);
+      const gone = !g.won || g.brk; if (!gone) g.g.scale.set(1 + (1 - k) * 0.25, 1 + (1 - k) * 0.25, 1);
+      g.g.position.set(g.x, gone ? (k - 1) * 4.2 : 0, g.z);
       if (g.out <= 0) { g.on = false; g.g.visible = false; } continue;
     }
+    if (!g.act && gateOpen(g)) { g.act = g.dirty = true; g.pop = 0.12; if (!g.hpMax) g.hp = g.hpMax = fireDps() * LOGIC_SEC[g.kind]; } // подъехали: теперь пули их ломают
     const rise = 1 - g.born; g.g.position.set(g.x, -4 * rise * rise, g.z + g.dz); g.field.scale.y = g.panel.scale.y = 2.9 * (1 + g.pop * 0.35); g.u.uHit.value = g.pop * 1.6;
     g.pl.cr.rotation.y = g.pr.cr.rotation.y = envT * 2 + g.x;
     if (g.dirty && g.drawT <= 0) drawGate(g);
@@ -2198,7 +2357,7 @@ function updateGame(dt) {
     if (g.z >= -0.2) {
       g.used = true;
       if (run.state === 'fight') {
-        if (Math.abs(heroX - g.x) <= g.w / 2 + 0.1) applyGate(g); // и на основной, и на боковой — только если прошла через ворота
+        if (gateFront(g)) { if (gateThreat(g) || gateChoice(g)) applyGate(g); else { sfx.no(); floater('НЕ РАЗБИТО', heroX, 2.9, 0, 'r'); } } // красные и задачки срабатывают, а неразбитый бонус уезжает
       }
     }
     if (g.z > 12) { g.on = false; g.g.visible = false; }
@@ -2207,7 +2366,11 @@ function updateGame(dt) {
   recruitsVis.length = 0;
   for (const c of barrels) {
     if (!c.on) continue;
-    c.z += CFG.scroll * dt; c.g.position.z = c.z; c.icon.rotation.y += dt * 2;
+    c.z += (c.kind === 'ball' ? 2.7 : c.kind === 'rose' ? 0 : CFG.scroll) * dt; c.g.position.z = c.z; c.icon.rotation.y += dt * 2;
+    if (c.kind === 'ball') { // шарик плавает от края к краю
+      c.ph += dt * 0.85; c.x = Math.sin(c.ph) * (R - 1); c.g.position.x = c.x; c.g.position.y = Math.sin(c.ph * 2.3) * 0.22; c.g.rotation.z = -Math.cos(c.ph) * 0.12;
+      if (c.z > -1.5) { c.on = false; c.g.visible = false; if (run.state === 'fight') { floater('УЛЕТЕЛ!', c.x, 3, c.z, 'r'); if (run.goal.z === 20) { sfx.no(); goalMiss('Слишком много шариков улетело. Становись напротив шарика: Полинка прицелится сама.'); } } continue; }
+    } else if (c.kind === 'rose') c.g.scale.setScalar(Math.min(1, (c.ph += dt * 2.5)));
     c.flash -= dt; c.mat.emissive.setHex(c.flash > 0 ? 0x553311 : 0x000000);
     if (c.fall > 0) { // ящик на парашюте опускается
       c.fall = Math.max(0, c.fall - 5 * dt); c.g.position.y = c.fall; c.g.rotation.z = Math.sin(run.t * 2) * 0.08 * (c.fall > 0 ? 1 : 0);
@@ -2242,7 +2405,7 @@ function updateGame(dt) {
     for (let i = run.bombs.length - 1; i >= 0; i--) { const b = run.bombs[i]; b.t -= dt; if (b.t <= 0) { explode(b.x, b.z, 5, 3.2, i % 2 === 1); run.bombs.splice(i, 1); } }
   }
   updateHazards(dt);
-  updateGunFx(dt);
+  updateGunFx(dt); updateBees(dt);
   updateBoss(dt);
   renderCrowds();
 
@@ -2272,6 +2435,9 @@ function updateGame(dt) {
 function barrelBreak(c) {
   c.on = false; c.g.visible = false;
   if (c.kind === 'boom') { explode(c.x, c.z); return; }
+  if (c.kind === 'hive') { burst(c.x, 1, c.z, 0xf0ac2e, 24, 8); burst(c.x, 1.2, c.z, 0xffe27a, 12, 6); sfx.crate(); tone(210, 0.9, 'sawtooth', 0.05, 260); haptic('medium'); bees.push({ x: c.x, z: c.z, t: 5.5 }); if (bees.length > 3) bees.shift(); toast('🐝 ПЧЁЛЫ В АТАКУ!', 'gold'); return; }
+  if (c.kind === 'rose') { burst(c.x, 1.7, c.z, 0xff5a94, 26, 8); sfx.crate(); floater('🥀', c.x, 3, c.z, 'big'); return; }
+  if (c.kind === 'ball') { popBall(c); return; }
   if (c.kind === 'gun') {
     if (!run.wp) { run.tier = Math.max(run.tier, c.tier); setGuns(run.tier); setRangeLine(); }
     burst(c.x, 0.8, c.z, 0x6a7a8a, 18, 7); burst(c.x, 1.5, c.z, 0xffc52e, 12, 6);
@@ -2284,8 +2450,35 @@ function barrelBreak(c) {
     sfx.recruit(); haptic('medium'); track('ally', n);
   }
 }
+const wilt = () => { for (const c of barrels) if (c.on && c.kind === 'rose') { c.on = false; c.g.visible = false; burst(c.x, 1.6, c.z, 0xff5a94, 12, 5); } };
+// салют: пуля «Фейерверка» взрывается цветными искрами и задевает тех, кто рядом
+function salute(x, z, rad, d, skip) {
+  const c = CONF[Math.floor(Math.random() * 4)]; burst(x, 1.6, z, c, 9, 8, 7, 0.8, 1.5); burst(x, 1.6, z, 0xffffff, 3, 9, 7, 0.6); if (thr('sal', 110)) { noise(0.16, 0.11, 900, 0.7); tone(500 + Math.random() * 500, 0.1, 'triangle', 0.03, 200); }
+  for (const q of nearZ(x, z, rad, 10, skip)) { q.flash = 0.05; hurtZ(q, d); }
+}
+// призы из шариков
+function popBall(c) {
+  const p = PRIZE[c.prize], y = 2; burst(c.x, y, c.z, p.c, 22, 8, 9, 0.8, 1.4); burst(c.x, y, c.z, 0xffffff, 6, 6); noise(0.08, 0.2, 1800, 1); sfx.up(); haptic('light'); const say = (t) => floater(t, c.x, 3.2, c.z, 'big');
+  if (c.prize === 0) { run.bonus += run.killCoin * 8; say('+' + fmt(run.killCoin * 8) + ' 🪙'); } else if (c.prize === 1) { if (run.feats.includes('solo') || !addSoldiers(1, c.x, c.z)) { run.pow += 1; say('+1 💥'); } else say('+1 👥'); } else if (c.prize === 2) explode(c.x, c.z, 2, 3, true, 0xff3f5a);
+  else if (c.prize === 3) { run.hp = Math.min(run.maxHp, run.hp + run.maxHp * 0.1); say('+10% ❤'); } else { run.buffs.fire = Math.max(run.buffs.fire || 0, 3); say('⚡ ОГОНЬ 3 с'); }
+  if (run.goal.z === 20 && run.state === 'fight') goalAdd();
+}
+// рой: летит к ближайшему зомби и жалит всех вокруг, без зомби — босса
+const bees = [], beeN = 24, beeIM = IM(new THREE.SphereGeometry(0.1, 6, 5).scale(1, 0.85, 1.5), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), beeN * 3); for (let i = 0; i < beeN * 3; i++) beeIM.setColorAt(i, tmpC.setHex(i % 3 ? 0xffd21f : 0x3a2408)); beeIM.count = 0;
+function updateBees(dt) {
+  if (!bees.length) { if (beeIM.count) beeIM.count = 0; return; }
+  let n = 0;
+  for (let k = bees.length - 1; k >= 0; k--) {
+    const b = bees[k]; b.t -= dt; if (b.t <= 0) { bees.splice(k, 1); continue; }
+    let t = null, bd = 1e9; for (const z of zs) { if (!z.on || z.dying || z.z < -55) continue; const d = Math.hypot(z.x - b.x, z.z - b.z) - z.z * 0.12; if (d < bd) { bd = d; t = z; } }
+    const onBoss = !t && boss && boss.on, tx = t ? t.x : onBoss ? boss.g.position.x : b.x, tz = t ? t.z : onBoss ? boss.z + 1 : b.z, d = Math.hypot(tx - b.x, tz - b.z), s = Math.min(1, (15 * dt) / Math.max(0.01, d)); b.x += (tx - b.x) * s; b.z += (tz - b.z) * s;
+    if (run.state === 'fight') { for (const z of nearZ(b.x, b.z, 1.8, 12)) { if (Math.random() < 0.15) burst(z.x, 1.4, z.z, 0xffd21f, 1, 3); hurtZ(z, run.rec * EASE(run.L) * 2.4 * dt); } if (onBoss && d < 2) hurtBoss(run.rec * EASE(run.L) * 0.9 * dt); if (thr('bee', 260)) tone(190 + Math.random() * 60, 0.24, 'sawtooth', 0.018); }
+    const q = Math.min(1, b.t * 2); for (let i = 0; i < beeN; i++) { const a = envT * (5 + (i % 5)) + i * 2.4, r = 0.4 + ((i * 7) % 10) * 0.12; setIM(beeIM, n++, b.x + Math.cos(a) * r, 1.5 + Math.sin(a * 1.3 + i) * 0.8, b.z + Math.sin(a) * r, 1.5 * q, 1.5 * q, 1.5 * q); }
+  }
+  beeIM.count = n; beeIM.instanceMatrix.needsUpdate = true;
+}
 function bossDie() {
-  if (!boss.on) return;
+  if (!boss.on) return; wilt();
   boss.on = false; bubble.visible = false; boss.dead = true; boss.play('die', 0.1, true); boss.flash(0);
   for (let k = 0; k < 4; k++) burst(boss.g.position.x, 1.5 + k, boss.z, k % 2 ? 0x5f2a22 : 0x9a1c1c, 16, 9);
   floater('💀 ПОБЕДА!', 0, 5, boss.z, 'big');
@@ -2315,7 +2508,7 @@ function updateCamera(dt) {
   camera.position.copy(cp); camera.lookAt(cl);
   if (window.__cam) { camera.position.fromArray(window.__cam); camera.lookAt(...window.__cam.slice(3)); }
   fill.position.set(lerp(2.5, 6, e), 5, lerp(9, -12, e)); fill.intensity = lerp(1.5, 0.45, e); fill.color.setHex(e < 0.5 ? 0xfff0e0 : 0x9fc0ff); // в меню подсвечиваем лицо
-  env.arch.visible = curLoc && curLoc.key !== 'sakura' && e > 0.3;
+  env.arch.visible = curLoc && !curLoc.noArch && e > 0.3;
   if (mode === 'menu') heroX = heroTX = 0;
   for (const u of both()) {
     u.g.rotation.y = lerp(spinY + (pal ? (u === pal ? -0.3 : 0.3) : 0), Math.PI, e); // в меню пара чуть повёрнута друг к другу
@@ -2405,9 +2598,9 @@ function claimDaily() {
   sfx.buy(); haptic('ok'); shopMsg('+' + fmt(amount) + ' 🪙  +' + DAILY_GEMS[st - 1] + ' 💎');
 }
 const MISS_T = {
-  kill: { n: 'Убей зомби', g: [60, 120, 200] }, flip: { n: 'Переверни ворота из минуса в плюс', g: [3, 5, 8] },
+  kill: { n: 'Убей зомби', g: [60, 120, 200] }, flip: { n: 'Разбей красные ворота', g: [3, 5, 8] },
   win: { n: 'Пройди уровни', g: [2, 3, 4] }, crate: { n: 'Добудь оружие из бочек', g: [2, 3, 5] },
-  ally: { n: 'Набери бойцов в отряд', g: [10, 20, 35] }, unlock: { n: 'Взломай замки на воротах', g: [1, 2, 3] },
+  ally: { n: 'Набери бойцов в отряд', g: [10, 20, 35] }, unlock: { n: 'Разбей ворота с пушкой', g: [1, 2, 3] },
 };
 function ensureMissions() {
   const day = todayStr();
@@ -2436,14 +2629,14 @@ function refreshMenu() {
   $('mCoins').textContent = fmt(S.coins); $('mGems').textContent = fmt(S.gems); { const d = ui.dots(); $('dShop').classList.toggle('hidden', !d.any); $('dEv').classList.toggle('hidden', !d.event); $('dCas').classList.toggle('hidden', !d.casino); $('evIco').textContent = ui.evNow().i; } $('mPower').textContent = fmt(P);
   $('mAva').textContent = duo ? '💞' : heroById(S.hero).icon; $('mPlv').textContent = pl.l; $('mXp').style.width = pl.p * 100 + '%';
   $('mHeroName').textContent = duo ? 'Полинка и Рус' : h.name; $('mHeroBonus').textContent = duo ? `Вместе · +${pc('dmg')}% урон, +${pc('hp')}% здоровье` : h.role + ' · ' + bonusText(h);
-  $('mTeam').innerHTML = TEAMS.map((t) => teamOpen(t.id, S.maxLevel) ? `<button class="${t.id === S.team ? 'on' : ''}" data-team="${t.id}"><span>${t.id === 'duo' ? heartSVG(lk, 22) : t.i}</span>${t.n}</button>` : `<button class="lock" data-team="${t.id}"><span>🔒</span><div>${t.n}<small class="sys">после ${OPEN[t.id]} ур.</small></div></button>`).join('');
-  { const on = teamOpen('duo', S.maxLevel); $('lvIco').innerHTML = on ? heartSVG(lk, 32, loveLv(S.love.xp)) : '🔒'; $('lvIco').parentNode.classList.toggle('lock', !on); } $('dLove').classList.toggle('hidden', !love.dot());
+  $('mTeam').innerHTML = TEAMS.map((t) => teamOpen(t.id, S.maxLevel, S.met) ? `<button class="${t.id === S.team ? 'on' : ''}" data-team="${t.id}"><span>${t.id === 'duo' ? heartSVG(lk, 22) : t.i}</span>${t.n}</button>` : `<button class="lock" data-team="${t.id}"><span>🔒</span><div>${t.n}<small class="sys">после ${OPEN[t.id]} ур.</small></div></button>`).join('');
+  { const on = teamOpen('duo', S.maxLevel, S.met); $('lvIco').innerHTML = on ? heartSVG(lk, 32, loveLv(S.love.xp)) : '🔒'; $('lvIco').parentNode.classList.toggle('lock', !on); } $('dLove').classList.toggle('hidden', !love.dot());
   const ch = Math.floor((L - 1) / 10);
   $('mChIcon').textContent = loc.icon;
   $('mChapter').textContent = 'Глава ' + (ch + 1) + ' · ' + loc.name;
   const lv = levelOf(L), F = lv.f;
   $('mLevel').textContent = 'Уровень ' + L + ' · ' + lv.n;
-  $('mFeat').innerHTML = lv.chips.map((c) => '<span>' + c + '</span>').join('') + (L === S.maxLevel && L === OPEN.rus ? '<span class="opn">💪 Откроет Руса</span>' : L === S.maxLevel && L === OPEN.duo ? '<span class="opn">💞 Откроет «Вместе»</span>' : '');
+  $('mFeat').innerHTML = lv.chips.map((c) => '<span>' + c + '</span>').join('') + (L === S.maxLevel && L === OPEN.rus && S.met < 1 ? '<span class="opn">💪 Откроет Руса</span>' : L === S.maxLevel && L === OPEN.duo && S.met < 2 ? '<span class="opn">💞 Откроет «Вместе»</span>' : '');
   setLane(F.includes('side'));
   let st = '';
   for (let i = ch * 10 + 1; i <= ch * 10 + 10; i++) st += `<i class="${i < S.maxLevel ? 'd' : ''} ${i === L ? 'c' : ''} ${i % 5 === 0 ? 'b' : ''}"></i>`;
@@ -2491,7 +2684,7 @@ const love = initLove({ get S() { return S; }, fmt, sfx, haptic, save, rewardMul
 if (DEV) { const e = ui.ev(); e.tot = e.bal = 450; } // разработчику сразу есть что забрать и обменять
 
 let panel = null;
-function openPanel(name) { if (name === 'love' && !teamOpen('duo', S.maxLevel)) { shopMsg('🔒 Сердечко откроется после босса ' + OPEN.duo + '-го уровня'); sfx.no(); return; } panel = name; show('panel'); $('panel').classList.toggle('short', name === 'heroes'); $('panel').classList.toggle('full', SHOP_TABS.includes(name) && name !== 'fits'); $('panel').classList.toggle('fitp', name === 'fits'); document.body.classList.toggle('fitm', name === 'fits'); syncHero(); renderPanel(); $('panelBody').scrollTop = 0; sfx.click(); }
+function openPanel(name) { if (name === 'love' && !teamOpen('duo', S.maxLevel, S.met)) { shopMsg('🔒 Сердечко откроется после босса ' + OPEN.duo + '-го уровня'); sfx.no(); return; } panel = name; show('panel'); $('panel').classList.toggle('short', name === 'heroes'); $('panel').classList.toggle('full', SHOP_TABS.includes(name) && name !== 'fits'); $('panel').classList.toggle('fitp', name === 'fits'); document.body.classList.toggle('fitm', name === 'fits'); syncHero(); renderPanel(); $('panelBody').scrollTop = 0; sfx.click(); }
 function closePanel() {
   const was = panel; panel = null; hide('panel'); document.body.classList.remove('fitm'); if (SHOP_TABS.includes(was)) ui.leave(); if (hero) syncHero();
   if (previewId && previewId !== S.hero) { previewId = null; setHero(S.hero); if (mode === 'menu') refreshMenu(); }
@@ -2603,7 +2796,7 @@ $('btnPause').addEventListener('click', () => { sfx.click(); pauseGame(); });
 $('btnAir').addEventListener('click', () => { audio(); airStrike(); });
 $('pResume').addEventListener('click', () => { audio(); hide('pause'); mode = 'play'; last = performance.now(); });
 $('pMenu').addEventListener('click', () => { sfx.click(); quitRun(); });
-$('rMain').addEventListener('click', () => { audio(); sfx.click(); if (!DEV && openStage(S.maxLevel) > S.met) toMenu(); else startLevel(S.cur); });
+$('rMain').addEventListener('click', () => { audio(); sfx.click(); if (!DEV && openStage(S.maxLevel, S.met) > S.met) toMenu(); else startLevel(S.cur); });
 $('rUpg').addEventListener('click', () => { sfx.click(); toMenu(); if (!meetOn) openPanel('upg'); });
 $('meetGo').addEventListener('click', () => { audio(); sfx.click(); haptic('light'); meetEnd(MEET[meetOn].team); });
 $('meetNo').addEventListener('click', () => { audio(); sfx.click(); meetEnd(); });
@@ -2613,7 +2806,7 @@ $('rMenu').addEventListener('click', () => { sfx.click(); toMenu(); });
 if (QS.has('debug')) window.__g = {
   get S() { return S; }, get run() { return run; }, get boss() { return boss; }, zs, barrels, gates, squad, strikes, cars, civs, bs, levelOf, airStrike,
   startLevel, toMenu, save, openPanel, closePanel, openCase: ui.openCase, showCase: ui.showCase, giveGun: ui.giveGun, ui, applyFit, spawnGate, spawnBarrel, setSpin: (v) => (spinY = v), zaps, GUNS, spawnZ: spawnZombie, setHeroX: (x) => (heroTX = x), speed: (k) => (timeScale = k),
-  scene, renderer, env, world, sun, hemi, camera, get hero() { return hero; }, get pal() { return pal; }, setTeam, saveExit, quitRun, get mode() { return mode; }, love, HEROES, GL, power: powerOf, loveLv, frame: () => { updateCamera(0); updateAmbient(0); renderer.render(scene, camera); },
+  scene, renderer, env, world, sun, hemi, camera, get hero() { return hero; }, get pal() { return pal; }, setTeam, saveExit, quitRun, get mode() { return mode; }, love, HEROES, GL, power: powerOf, dps: fireDps, loveLv, frame: () => { updateCamera(0); updateAmbient(0); renderer.render(scene, camera); },
   snap: () => { camT = 1; updateCamera(0); updateAmbient(0); updateParticles(0); renderer.render(scene, camera); },
   sim: (sec) => { for (let i = 0; i < sec * 60 && mode === 'play'; i++) { updateGame(1 / 60); for (const u of both()) u.update(1 / 60); } return mode; },
 };
